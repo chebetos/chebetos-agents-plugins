@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hello",
+  "version": "0.1.0",
+  "description": "Example plugin used to validate the marketplace structure and release pipeline. Safe to delete.",
+  "author": { "name": "chebetos", "url": "https://github.com/chebetos" },
+  "homepage": "https://github.com/chebetos/chebetos-agents-plugins/tree/main/plugins/hello",
+  "repository": "https://github.com/chebetos/chebetos-agents-plugins",
+  "license": "Apache-2.0",
+  "keywords": ["example"]
+}
