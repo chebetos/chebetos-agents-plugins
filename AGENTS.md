@@ -60,6 +60,8 @@ pnpm build <plugin>               # release assets in dist/<plugin>/ (needs bun)
 bun test scripts/<file>.test.ts   # one test file
 pnpm sync-runtime                 # copy templates/runtime/ into plugins that ship scripts
 pnpm lint:agents                  # agnix (pinned version) over instructions, skills, hooks, manifests
+gitleaks git --redact             # secrets; CI job `scan` also runs lychee (--offline) and SkillSpector (--no-llm)
+skillspector scan plugins --recursive --no-llm   # `uv tool install` from the commit pinned in ci.yml
 claude plugin validate .          # Claude Code's own marketplace validation
 claude plugin validate ./plugins/<name>
 ```
