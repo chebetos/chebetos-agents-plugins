@@ -70,7 +70,7 @@ jobs:
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           lycheeVersion: v0.24.2
-          args: --no-progress --offline --include-fragments '**/*.md'
+          args: --no-progress --offline --include-fragments .
           fail: true
       - name: Install SkillSpector
         run: uv tool install --python 3.13 git+https://github.com/NVIDIA/SkillSpector.git@48e0f942ea1f5fdb7aa096a6f65a0adeda2ecc4e
