@@ -32,6 +32,9 @@
       "description": "Write, review and update skills, and research topics into reference libraries other skills can consult.",
       "version": "0.1.0",
       "category": "skill-authoring",
+      "agents": [
+        "./com.claude-code/agents/source-digester.md"
+      ],
       "hooks": {
         "SessionStart": [
           {

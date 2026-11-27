@@ -112,11 +112,18 @@ claude plugin validate ./plugins/<name>
 - A marketplace entry with an object `source` (`github`, `git-subdir`) is an External entry (ADR 0009): it needs a full 40-character `sha` at least 5 days old and has no `plugin.json` in this repo.
 - External entries are not registered in release-please and are skipped by `sync-runtime` and the version checks.
 
+## Subagents
+
+- Subagents live in `plugins/<name>/com.claude-code/agents/*.md` and each is listed in `agents` of its marketplace entry (`./com.claude-code/agents/${file}`); `pnpm validate` checks it.
+- Claude Code ignores `hooks`, `permissionMode` and `mcpServers` in the frontmatter of plugin subagents, so `validate.ts` rejects them. The only real limit is `tools` (or `disallowedTools`): prefer read-only subagents that return their result and let the calling skill write.
+- Always set `model`, `color` and `tools`. A guard that must run for one subagent needs a plugin-level hook that filters on `agent_type` (`${plugin}:${agent}`); that needs an ADR first.
+
 ## Reference plugins
 
 - A Reference skill lives in `plugins/references-${domain}/skills/${topic}/` with `SKILL.md` (`disable-model-invocation: true`, `metadata.kind: reference`), `references/`, `SOURCES.md`, `DECISIONS.md` and `HISTORY.md`.
 - Documents in `references/` are at most 300 lines (warning above 300, error above 500); longer ones split into `references/${topic}/` with an `index.md`. Links between documents say when to follow them.
 - Never commit PDF or EPUB files (ADR 0011). A new Reference plugin follows "Adding a plugin".
+- `/skill-forge:research-reference` creates and updates them; it has `source-digester` subagents read each Source in parallel and writes the result itself.
 
 ## Commits and releases
 
