@@ -104,8 +104,20 @@ claude plugin validate ./plugins/<name>
 5. Register the package in `release-please-config.json` and `.release-please-manifest.json`.
 6. Run `pnpm validate`, `pnpm typecheck`, `pnpm test`, `pnpm lint:agents` and the `claude plugin validate` commands.
 
+## External entries
+
+- A marketplace entry with an object `source` (`github`, `git-subdir`) is an External entry (ADR 0009): it needs a full 40-character `sha` at least 5 days old and has no `plugin.json` in this repo.
+- External entries are not registered in release-please and are skipped by `sync-runtime` and the version checks.
+
+## Reference plugins
+
+- A Reference skill lives in `plugins/references-${domain}/skills/${topic}/` with `SKILL.md` (`disable-model-invocation: true`, `metadata.kind: reference`), `references/`, `SOURCES.md`, `DECISIONS.md` and `HISTORY.md`.
+- Documents in `references/` are at most 300 lines (warning above 300, error above 500); longer ones split into `references/${topic}/` with an `index.md`. Links between documents say when to follow them.
+- Never commit PDF or EPUB files (ADR 0011). A new Reference plugin follows "Adding a plugin".
+
 ## Commits and releases
 
 - Conventional Commits, scope = plugin name (`feat(hello): ...`, `fix(hello): ...`); repo-wide changes use no scope or `chore`.
 - Do not edit `version` fields or `CHANGELOG.md` by hand: the release workflow bumps the plugin and the marketplace.
+- `HISTORY.md` inside a Reference skill is written by the research skill and is the exception to "do not edit by hand"; never name it `CHANGELOG.md`.
 - Keep commits atomic; never commit secrets or internal/corporate URLs.

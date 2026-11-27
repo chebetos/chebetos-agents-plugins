@@ -1,0 +1,3 @@
+# Reference skills live in per-domain plugins and are reached through a Consultor
+
+Each researched topic is its own Reference skill, inside a `references-${domain}` plugin of this marketplace, and is user-invoked only so that it costs no context. Implementers, verifiers and subagents reach them through the model-invoked Consultor, which reads the index and the needed documents by path. One plugin per domain keeps installs small and releases independent; the price is that creating a topic can mean creating a plugin and registering it for release. Because a skill with `disable-model-invocation` cannot be invoked by another skill, the Consultor must read files instead of calling the Reference skill.
