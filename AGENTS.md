@@ -10,6 +10,8 @@ Plugins follow the open Agent Plugins standard; Claude Code and APM consume them
 | Plugin package format (normative)     | <https://agent-plugins.org/specification>                          |
 | Skill format (`SKILL.md`)             | <https://agentskills.io/specification>                             |
 | Claude Code marketplaces              | <https://code.claude.com/docs/en/plugins/marketplace-reference.md> |
+| Domain glossary                       | [`CONTEXT.md`](CONTEXT.md)                                         |
+| Architecture decisions                | [`docs/adr/`](docs/adr/)                                           |
 | APM (Microsoft Agent Package Manager) | <https://microsoft.github.io/apm/>                                 |
 
 ## Standard vs. harness-specific
