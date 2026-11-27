@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { validate } from "./validate.ts";
@@ -111,7 +111,7 @@ describe("validate", () => {
     expect(errors.some((e) => e.includes("demo") && e.includes("marketplace"))).toBe(true);
   });
 
-  test("rejects a marketplace hooks path that does not exist", async () => {
+  test("rejects marketplace hooks that are not an inline object", async () => {
     makeRepo();
     write(".claude-plugin/marketplace.json", {
       name: "m",
@@ -162,7 +162,9 @@ describe("runtime checks", () => {
           name: "demo",
           source: "./plugins/demo",
           version: "0.1.0",
-          hooks: "./com.claude-code/hooks/hooks.json",
+          hooks: JSON.parse(
+            readFileSync(join(TEMPLATES, "runtime/com.claude-code/hooks/hooks.json"), "utf8"),
+          ).hooks,
         },
       ],
     });

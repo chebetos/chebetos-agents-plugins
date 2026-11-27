@@ -13,7 +13,18 @@
       "description": "Example plugin used to validate the marketplace structure and release pipeline. Safe to delete.",
       "version": "0.1.0",
       "category": "example",
-      "hooks": "./com.claude-code/hooks/hooks.json"
+      "hooks": {
+        "SessionStart": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/run.sh\" --check"
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

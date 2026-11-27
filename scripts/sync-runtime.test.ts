@@ -40,7 +40,7 @@ test("copies the template only into plugins with scripts", () => {
 test("registers the hook in the marketplace entry of synced plugins only", () => {
   syncRuntime(root);
   const market = JSON.parse(readFileSync(join(root, ".claude-plugin/marketplace.json"), "utf8"));
-  expect(market.plugins[0].hooks).toBe("./com.claude-code/hooks/hooks.json");
+  expect(market.plugins[0].hooks.SessionStart[0].hooks[0].command).toContain("run.sh");
   expect(market.plugins[1].hooks).toBeUndefined();
 });
 

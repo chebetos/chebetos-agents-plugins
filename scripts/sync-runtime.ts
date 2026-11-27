@@ -6,7 +6,7 @@
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { RUNTIME_FILES, RUNTIME_HOOKS_PATH, listDirs, pluginHasScripts } from "./lib/plugins.ts";
+import { RUNTIME_FILES, listDirs, pluginHasScripts, runtimeHooks } from "./lib/plugins.ts";
 
 /**
  * Sync the runtime template into the plugins of the repository at `root`.
@@ -19,7 +19,7 @@ export function syncRuntime(root: string): string[] {
   const marketplacePath = join(root, ".claude-plugin", "marketplace.json");
   const market = existsSync(marketplacePath)
     ? (JSON.parse(readFileSync(marketplacePath, "utf8")) as {
-        plugins?: { name?: string; hooks?: string }[];
+        plugins?: { name?: string; hooks?: unknown }[];
       })
     : undefined;
   const synced: string[] = [];
@@ -34,7 +34,7 @@ export function syncRuntime(root: string): string[] {
       if (file.endsWith(".sh")) chmodSync(target, 0o755);
     }
     const entry = market?.plugins?.find((p) => p.name === plugin);
-    if (entry) entry.hooks = RUNTIME_HOOKS_PATH;
+    if (entry) entry.hooks = runtimeHooks(root);
     synced.push(plugin);
   }
 

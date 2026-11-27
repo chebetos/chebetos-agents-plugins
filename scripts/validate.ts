@@ -12,9 +12,9 @@ import addFormats from "ajv-formats";
 import { parse as parseYaml } from "yaml";
 import {
   RUNTIME_FILES,
-  RUNTIME_HOOKS_PATH,
   listDirs,
   pluginHasScripts,
+  runtimeHooks,
   skillEntrypoints,
   skillNativeScripts,
 } from "./lib/plugins.ts";
@@ -193,7 +193,7 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     errors.push(`${rel(marketplacePath)}: file not found`);
   } else {
     const market = readJson(marketplacePath) as {
-      plugins?: { name?: string; source?: string; version?: string; hooks?: string }[];
+      plugins?: { name?: string; source?: string; version?: string; hooks?: unknown }[];
     };
     const entries = market.plugins ?? [];
     const listed = new Set<string>();
@@ -214,11 +214,15 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
           `${rel(marketplacePath)}: version of "${entry.name}" is ${entry.version}, plugin.json has ${manifest.version}`,
         );
       }
-      if (pluginHasScripts(source) && entry.hooks !== RUNTIME_HOOKS_PATH) {
-        errors.push(`${rel(marketplacePath)}: "${entry.name}" ships scripts, so "hooks" must be "${RUNTIME_HOOKS_PATH}"`);
-      }
-      if (entry.hooks && !existsSync(resolve(source, entry.hooks))) {
-        errors.push(`${rel(marketplacePath)}: hooks path "${entry.hooks}" of "${entry.name}" does not exist`);
+      if (pluginHasScripts(source)) {
+        const expected = existsSync(join(root, "templates", "runtime")) ? runtimeHooks(root) : undefined;
+        if (JSON.stringify(entry.hooks) !== JSON.stringify(expected)) {
+          errors.push(
+            `${rel(marketplacePath)}: "hooks" of "${entry.name}" must match templates/runtime hooks (run \`pnpm sync-runtime\`)`,
+          );
+        }
+      } else if (entry.hooks !== undefined && (typeof entry.hooks !== "object" || entry.hooks === null)) {
+        errors.push(`${rel(marketplacePath)}: "hooks" of "${entry.name}" must be an inline object`);
       }
     }
     for (const plugin of plugins) {
