@@ -396,3 +396,61 @@ describe("reference skills", () => {
     expect(errors.filter((e) => e.includes("book."))).toHaveLength(2);
   });
 });
+
+describe("plugin subagents", () => {
+  const AGENT = "---\nname: helper\ndescription: Does a thing.\nmodel: sonnet\ncolor: purple\ntools: Read, Grep\n---\nBody\n";
+
+  function withAgent(agent: string, listed: string[] | null = ["./com.claude-code/agents/helper.md"]): void {
+    makeRepo();
+    write("plugins/demo/com.claude-code/agents/helper.md", agent);
+    write(".claude-plugin/marketplace.json", {
+      name: "m",
+      plugins: [{ name: "demo", source: "./plugins/demo", version: "0.1.0", ...(listed ? { agents: listed } : {}) }],
+    });
+  }
+
+  test("accepts a listed, well-formed agent", async () => {
+    withAgent(AGENT);
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
+  test("rejects an agent that is not listed in the marketplace entry", async () => {
+    withAgent(AGENT, null);
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("helper.md") && e.includes("agents"))).toBe(true);
+  });
+
+  test("rejects a listed agent file that does not exist", async () => {
+    withAgent(AGENT, ["./com.claude-code/agents/helper.md", "./com.claude-code/agents/ghost.md"]);
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("ghost.md"))).toBe(true);
+  });
+
+  test("rejects a name that differs from the file name", async () => {
+    withAgent(AGENT.replace("name: helper", "name: other"));
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("helper.md") && e.includes("name"))).toBe(true);
+  });
+
+  test("rejects a missing model, an invalid color and missing tools", async () => {
+    withAgent("---\nname: helper\ndescription: Does a thing.\ncolor: teal\n---\n");
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("model"))).toBe(true);
+    expect(errors.some((e) => e.includes("color"))).toBe(true);
+    expect(errors.some((e) => e.includes("tools"))).toBe(true);
+  });
+
+  test("accepts disallowedTools instead of tools", async () => {
+    withAgent(AGENT.replace("tools: Read, Grep", "disallowedTools: Write"));
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
+  test.each(["hooks: {}", "permissionMode: plan", "mcpServers: {}"])(
+    "rejects %s, which plugin subagents ignore",
+    async (field) => {
+      withAgent(AGENT.replace("tools: Read, Grep", `tools: Read, Grep\n${field}`));
+      const errors = await validate(root, { fetchSchema });
+      expect(errors.some((e) => e.includes("ignored"))).toBe(true);
+    },
+  );
+});

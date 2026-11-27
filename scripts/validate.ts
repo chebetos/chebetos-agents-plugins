@@ -31,6 +31,9 @@ const SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const FULL_SHA = /^[0-9a-f]{40}$/;
 const MAX_DOC_LINES_OK = 300;
 const MAX_DOC_LINES = 500;
+const AGENT_COLORS = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"];
+const AGENT_DIR = "com.claude-code/agents";
+const IGNORED_AGENT_FIELDS = ["hooks", "permissionMode", "mcpServers"];
 const REFERENCE_FILES = ["SOURCES.md", "DECISIONS.md", "HISTORY.md"];
 const LINK = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 
@@ -224,6 +227,49 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     }
   }
 
+  function checkAgents(pluginDir: string, listed: unknown, marketplacePath: string, entryName: unknown): void {
+    const paths = (Array.isArray(listed) ? listed : typeof listed === "string" ? [listed] : []).filter(
+      (p): p is string => typeof p === "string",
+    );
+    const files = listFiles(join(pluginDir, AGENT_DIR)).filter((f) => f.endsWith(".md"));
+    for (const path of paths) {
+      if (!existsSync(resolve(pluginDir, path))) {
+        errors.push(`${rel(marketplacePath)}: agent ${path} of "${entryName}" does not exist`);
+      }
+    }
+    for (const file of files) {
+      const path = `./${relative(pluginDir, file)}`;
+      if (!paths.includes(path)) {
+        errors.push(`${rel(marketplacePath)}: "agents" of "${entryName}" must list ${path}`);
+      }
+      const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, "utf8"));
+      let fm: Record<string, unknown> = {};
+      try {
+        fm = (parseYaml(match?.[1] ?? "") ?? {}) as Record<string, unknown>;
+      } catch (err) {
+        errors.push(`${rel(file)}: invalid frontmatter YAML (${String(err)})`);
+        continue;
+      }
+      const base = file.slice(file.lastIndexOf("/") + 1, -3);
+      if (fm.name !== base) errors.push(`${rel(file)}: name must equal the file name "${base}"`);
+      if (typeof fm.description !== "string" || fm.description.trim() === "") {
+        errors.push(`${rel(file)}: frontmatter "description" is required`);
+      }
+      if (typeof fm.model !== "string" || fm.model === "") errors.push(`${rel(file)}: frontmatter "model" is required`);
+      if (typeof fm.color !== "string" || !AGENT_COLORS.includes(fm.color)) {
+        errors.push(`${rel(file)}: "color" must be one of ${AGENT_COLORS.join(", ")}`);
+      }
+      if (fm.tools === undefined && fm.disallowedTools === undefined) {
+        errors.push(`${rel(file)}: set "tools" or "disallowedTools"; plugin agents must not inherit everything`);
+      }
+      for (const field of IGNORED_AGENT_FIELDS) {
+        if (fm[field] !== undefined) {
+          errors.push(`${rel(file)}: "${field}" is ignored for plugin subagents; limit the agent with "tools"`);
+        }
+      }
+    }
+  }
+
   function checkRuntime(pluginDir: string): void {
     if (!pluginHasScripts(pluginDir)) return;
     for (const skill of listDirs(join(pluginDir, "skills"))) {
@@ -295,6 +341,7 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
         source?: string | { sha?: unknown };
         version?: string;
         hooks?: unknown;
+        agents?: unknown;
       }[];
     };
     const entries = market.plugins ?? [];
@@ -315,6 +362,7 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
       }
       const manifest = readJson(manifestPath) as { name?: string; version?: string };
       listed.add(relative(pluginsDir, source));
+      checkAgents(source, entry.agents, marketplacePath, entry.name);
       if (manifest.name !== entry.name) {
         errors.push(`${rel(marketplacePath)}: name "${entry.name}" differs from plugin.json "${manifest.name}"`);
       }
