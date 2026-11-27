@@ -14,6 +14,18 @@
           "jsonpath": "$.plugins[?(@.name=='hello')].version"
         }
       ]
+    },
+    "plugins/skill-forge": {
+      "release-type": "simple",
+      "component": "skill-forge",
+      "extra-files": [
+        { "type": "json", "path": "plugin.json", "jsonpath": "$.version" },
+        {
+          "type": "json",
+          "path": "/.claude-plugin/marketplace.json",
+          "jsonpath": "$.plugins[?(@.name=='skill-forge')].version"
+        }
+      ]
     }
   }
 }

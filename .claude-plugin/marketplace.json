@@ -27,6 +27,25 @@
       }
     },
     {
+      "name": "skill-forge",
+      "source": "./plugins/skill-forge",
+      "description": "Write, review and update skills, and research topics into reference libraries other skills can consult.",
+      "version": "0.1.0",
+      "category": "skill-authoring",
+      "hooks": {
+        "SessionStart": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/run.sh\" --check"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "skill-creator",
       "source": {
         "source": "git-subdir",

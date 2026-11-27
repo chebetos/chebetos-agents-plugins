@@ -1,3 +1,4 @@
 {
-  "plugins/hello": "0.1.0"
+  "plugins/hello": "0.1.0",
+  "plugins/skill-forge": "0.1.0"
 }

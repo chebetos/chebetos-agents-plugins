@@ -1,0 +1,185 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { listReferences } from "./list-references.ts";
+
+let dir: string;
+
+function write(path: string, content: string): string {
+  const full = join(dir, path);
+  mkdirSync(dirname(full), { recursive: true });
+  writeFileSync(full, content);
+  return full;
+}
+
+function skill(
+  base: string,
+  name: string,
+  kind?: string,
+  description = `About ${name}.`,
+): void {
+  const meta = kind ? `metadata:\n  kind: ${kind}\n` : "";
+  write(
+    `${base}/skills/${name}/SKILL.md`,
+    `---\nname: ${name}\ndescription: ${description}\n${meta}---\nBody\n`,
+  );
+}
+
+function installed(entries: Record<string, object[]>): string {
+  return write(
+    "installed.json",
+    JSON.stringify({ version: 2, plugins: entries }),
+  );
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "list-refs-"));
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+describe("listReferences", () => {
+  test("lists reference skills of installed plugins", () => {
+    skill(
+      "cache/a/1",
+      "hexagonal",
+      "reference",
+      "Hexagonal architecture reference.",
+    );
+    skill("cache/a/1", "ordinary");
+    skill("cache/a/1", "other-kind", "guide");
+    const file = installed({
+      "references-arch@mkt": [
+        { scope: "user", installPath: join(dir, "cache/a/1") },
+      ],
+    });
+    const { references, warnings } = listReferences({
+      installedFile: file,
+      repoDir: join(dir, "repo"),
+    });
+    expect(warnings).toEqual([]);
+    expect(references).toEqual([
+      {
+        name: "hexagonal",
+        plugin: "references-arch",
+        description: "Hexagonal architecture reference.",
+        path: join(dir, "cache/a/1/skills/hexagonal"),
+        origin: "installed",
+      },
+    ]);
+  });
+
+  test("lists reference skills of the repo plugins", () => {
+    skill("repo/plugins/references-java", "streams", "reference");
+    const { references } = listReferences({
+      installedFile: join(dir, "missing.json"),
+      repoDir: join(dir, "repo"),
+    });
+    expect(references.map((r) => [r.name, r.plugin, r.origin])).toEqual([
+      ["streams", "references-java", "repo"],
+    ]);
+  });
+
+  test("prefers the repo copy over the installed one", () => {
+    skill("cache/a/1", "hexagonal", "reference");
+    skill("repo/plugins/references-arch", "hexagonal", "reference");
+    const file = installed({
+      "references-arch@mkt": [
+        { scope: "user", installPath: join(dir, "cache/a/1") },
+      ],
+    });
+    const { references } = listReferences({
+      installedFile: file,
+      repoDir: join(dir, "repo"),
+    });
+    expect(references).toHaveLength(1);
+    expect(references[0]?.origin).toBe("repo");
+  });
+
+  test("ignores the same install path listed twice", () => {
+    skill("cache/a/1", "hexagonal", "reference");
+    const entry = { scope: "user", installPath: join(dir, "cache/a/1") };
+    const file = installed({
+      "references-arch@mkt": [entry, { ...entry, scope: "local" }],
+    });
+    const { references } = listReferences({
+      installedFile: file,
+      repoDir: join(dir, "repo"),
+    });
+    expect(references).toHaveLength(1);
+  });
+
+  test("skips project-scoped installs of other projects", () => {
+    skill("cache/a/1", "hexagonal", "reference");
+    skill("cache/b/1", "streams", "reference");
+    const file = installed({
+      "references-arch@mkt": [
+        {
+          scope: "project",
+          projectPath: "/elsewhere",
+          installPath: join(dir, "cache/a/1"),
+        },
+      ],
+      "references-java@mkt": [
+        {
+          scope: "project",
+          projectPath: join(dir, "repo"),
+          installPath: join(dir, "cache/b/1"),
+        },
+      ],
+    });
+    const { references } = listReferences({
+      installedFile: file,
+      repoDir: join(dir, "repo"),
+    });
+    expect(references.map((r) => r.name)).toEqual(["streams"]);
+  });
+
+  test("returns an empty list when nothing exists", () => {
+    const { references, warnings } = listReferences({
+      installedFile: join(dir, "missing.json"),
+      repoDir: join(dir, "repo"),
+    });
+    expect(references).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
+  test("warns about unreadable frontmatter and keeps going", () => {
+    write(
+      "repo/plugins/references-java/skills/bad/SKILL.md",
+      "no frontmatter\n",
+    );
+    skill("repo/plugins/references-java", "streams", "reference");
+    const { references, warnings } = listReferences({
+      installedFile: join(dir, "none.json"),
+      repoDir: join(dir, "repo"),
+    });
+    expect(references.map((r) => r.name)).toEqual(["streams"]);
+    expect(warnings.some((w) => w.includes("bad"))).toBe(true);
+  });
+
+  test("warns about an invalid installed_plugins.json", () => {
+    const file = write("installed.json", "{ not json");
+    const { references, warnings } = listReferences({
+      installedFile: file,
+      repoDir: join(dir, "repo"),
+    });
+    expect(references).toEqual([]);
+    expect(warnings.some((w) => w.includes("installed.json"))).toBe(true);
+  });
+
+  test("sorts by plugin and name", () => {
+    skill("repo/plugins/references-b", "z", "reference");
+    skill("repo/plugins/references-a", "y", "reference");
+    skill("repo/plugins/references-a", "x", "reference");
+    const { references } = listReferences({
+      installedFile: join(dir, "none.json"),
+      repoDir: join(dir, "repo"),
+    });
+    expect(references.map((r) => `${r.plugin}/${r.name}`)).toEqual([
+      "references-a/x",
+      "references-a/y",
+      "references-b/z",
+    ]);
+  });
+});
