@@ -139,7 +139,7 @@ if (first === "--version") {
         `--target=bun-${target.os}-${target.arch}`,
         "--outfile",
         join(nativeStage, "bin", manifest.name),
-      ]);
+      ], stage);
       const archive = join(outDir, `${manifest.name}-${manifest.version}-${target.os}-${target.arch}.tar.gz`);
       tar(archive, nativeStage);
       assets.push(archive);
