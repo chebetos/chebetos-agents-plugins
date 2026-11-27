@@ -56,11 +56,12 @@ release-please-config.json        # per-plugin release configuration
 pnpm install                      # root and skill dependencies (pnpm workspace)
 pnpm validate                     # manifests, SKILL.md, marketplace, release-please, runtime copies
 pnpm typecheck && pnpm test       # tsc and bun test
-pnpm build ${plugin}              # release assets in dist/${plugin}/ (needs bun)
+pnpm build <plugin>               # release assets in dist/<plugin>/ (needs bun)
+bun test scripts/<file>.test.ts   # one test file
 pnpm sync-runtime                 # copy templates/runtime/ into plugins that ship scripts
 pnpm lint:agents                  # agnix (pinned version) over instructions, skills, hooks, manifests
 claude plugin validate .          # Claude Code's own marketplace validation
-claude plugin validate ./plugins/${name}
+claude plugin validate ./plugins/<name>
 ```
 
 ## Scripts and runtime
