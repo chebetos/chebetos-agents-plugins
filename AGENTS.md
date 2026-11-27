@@ -85,6 +85,15 @@ claude plugin validate ./plugins/${name}
 - Claude Code loads marketplace `hooks` only as an inline object, so `sync-runtime` copies the `SessionStart` hook
   from `com.claude-code/hooks/hooks.json` into the plugin entry of `marketplace.json`.
 
+## Gotchas
+
+- Tests that serve HTTP in-process (`Bun.serve`) must spawn child processes with async `Bun.spawn`; `Bun.spawnSync` blocks the event loop and the request times out.
+- Run `bun build --compile` with `cwd` set to a temp directory; it leaves `.*.bun-build` files in the working directory.
+- `agent-sh/agnix` takes `version: v${x.y.z}` (with the `v`); without it the action rejects the version.
+- Pin dependencies, CLI tools and GitHub Actions to exact versions at least 5 days old; actions are pinned by commit SHA with the tag in a comment.
+- After touching `templates/runtime/` run `pnpm sync-runtime`, otherwise `pnpm validate` fails on the plugin copies.
+- Before linting Markdown run `prettier --write` and `rumdl fmt`; `markdownlint` reports MD013 on long lines that already existed, ignore it.
+
 ## Adding a plugin
 
 1. Create `plugins/<name>/plugin.json` (name 1-64 chars, `a-z0-9.-`, no `--`/`..`) with `version: "0.1.0"`.
