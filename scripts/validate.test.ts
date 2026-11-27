@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { validate } from "./validate.ts";
 
 const SCHEMA_URL = "https://example.test/plugin.schema.json";
@@ -142,5 +142,76 @@ describe("validate", () => {
     write("plugins/demo/mcp.json", { $schema: SCHEMA_URL, name: "x", version: "1", extra: 1 });
     const errors = await validate(root, { fetchSchema });
     expect(errors.some((e) => e.includes("mcp.json"))).toBe(true);
+  });
+});
+
+describe("runtime checks", () => {
+  const TEMPLATES = resolve(import.meta.dir, "..", "templates");
+
+  function makeRuntimeRepo(): void {
+    makeRepo();
+    cpSync(TEMPLATES, join(root, "templates"), { recursive: true });
+    cpSync(join(TEMPLATES, "runtime"), join(root, "plugins/demo"), { recursive: true });
+    write("plugins/demo/skills/demo/scripts/hi.ts", "export {};\n");
+    write("plugins/demo/skills/demo/package.json", { name: "demo-skill", private: true });
+    write("plugins/demo/skills/demo/pnpm-lock.yaml", "lockfileVersion: '9.0'\n");
+    write(".claude-plugin/marketplace.json", {
+      name: "m",
+      plugins: [
+        {
+          name: "demo",
+          source: "./plugins/demo",
+          version: "0.1.0",
+          hooks: "./com.claude-code/hooks/hooks.json",
+        },
+      ],
+    });
+  }
+
+  test("accepts a plugin with scripts and a synced runtime", async () => {
+    makeRuntimeRepo();
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
+  test("requires package.json and a lockfile next to scripts", async () => {
+    makeRuntimeRepo();
+    rmSync(join(root, "plugins/demo/skills/demo/pnpm-lock.yaml"));
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("pnpm-lock.yaml"))).toBe(true);
+  });
+
+  test("requires the runtime files", async () => {
+    makeRuntimeRepo();
+    rmSync(join(root, "plugins/demo/scripts/run.sh"));
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("scripts/run.sh"))).toBe(true);
+  });
+
+  test("rejects runtime copies that differ from the template", async () => {
+    makeRuntimeRepo();
+    write("plugins/demo/scripts/run.sh", "#!/bin/sh\n");
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("scripts/run.sh") && e.includes("template"))).toBe(true);
+  });
+
+  test("requires the marketplace hooks entry", async () => {
+    makeRuntimeRepo();
+    write(".claude-plugin/marketplace.json", {
+      name: "m",
+      plugins: [{ name: "demo", source: "./plugins/demo", version: "0.1.0" }],
+    });
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("hooks"))).toBe(true);
+  });
+
+  test("rejects native names that are not entrypoints", async () => {
+    makeRuntimeRepo();
+    write("plugins/demo/skills/demo/package.json", {
+      name: "demo-skill",
+      private: true,
+      chebetos: { native: ["missing"] },
+    });
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("missing"))).toBe(true);
   });
 });

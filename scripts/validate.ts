@@ -4,12 +4,20 @@
  * release-please consistency. Runs with `bun` or `pnpx tsx`.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { parse as parseYaml } from "yaml";
+import {
+  RUNTIME_FILES,
+  RUNTIME_HOOKS_PATH,
+  listDirs,
+  pluginHasScripts,
+  skillEntrypoints,
+  skillNativeScripts,
+} from "./lib/plugins.ts";
 
 export type FetchSchema = (url: string) => Promise<object>;
 
@@ -21,13 +29,6 @@ const SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
-}
-
-function listDirs(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((entry) => statSync(join(dir, entry)).isDirectory())
-    .sort();
 }
 
 function cachedFetchSchema(root: string): FetchSchema {
@@ -132,6 +133,34 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     }
   }
 
+  function checkRuntime(pluginDir: string): void {
+    if (!pluginHasScripts(pluginDir)) return;
+    for (const skill of listDirs(join(pluginDir, "skills"))) {
+      const skillDir = join(pluginDir, "skills", skill);
+      const entrypoints = skillEntrypoints(skillDir);
+      if (entrypoints.length === 0) continue;
+      for (const file of ["package.json", "pnpm-lock.yaml"]) {
+        if (!existsSync(join(skillDir, file))) {
+          errors.push(`${rel(skillDir)}: has scripts but no ${file}`);
+        }
+      }
+      for (const name of skillNativeScripts(skillDir)) {
+        if (!entrypoints.includes(name)) {
+          errors.push(`${rel(join(skillDir, "package.json"))}: native script "${name}" is not an entrypoint`);
+        }
+      }
+    }
+    for (const file of RUNTIME_FILES) {
+      const target = join(pluginDir, file);
+      const template = join(root, "templates", "runtime", file);
+      if (!existsSync(target)) {
+        errors.push(`${rel(target)}: runtime file missing (run \`pnpm sync-runtime\`)`);
+      } else if (existsSync(template) && readFileSync(target, "utf8") !== readFileSync(template, "utf8")) {
+        errors.push(`${rel(target)}: differs from templates/runtime/${file} (run \`pnpm sync-runtime\`)`);
+      }
+    }
+  }
+
   const pluginsDir = join(root, "plugins");
   const plugins = listDirs(pluginsDir).filter((p) => existsSync(join(pluginsDir, p, "plugin.json")));
 
@@ -147,6 +176,7 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
       }
       checkSkill(skillFile, skill);
     }
+    checkRuntime(dir);
   }
 
   const manifestVersion = (plugin: string): string | undefined => {
@@ -183,6 +213,9 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
         errors.push(
           `${rel(marketplacePath)}: version of "${entry.name}" is ${entry.version}, plugin.json has ${manifest.version}`,
         );
+      }
+      if (pluginHasScripts(source) && entry.hooks !== RUNTIME_HOOKS_PATH) {
+        errors.push(`${rel(marketplacePath)}: "${entry.name}" ships scripts, so "hooks" must be "${RUNTIME_HOOKS_PATH}"`);
       }
       if (entry.hooks && !existsSync(resolve(source, entry.hooks))) {
         errors.push(`${rel(marketplacePath)}: hooks path "${entry.hooks}" of "${entry.name}" does not exist`);
