@@ -78,6 +78,62 @@
       },
       "description": "External: turn docs, PDFs, EPUBs and repositories into skills.",
       "category": "skill-authoring"
+    },
+    {
+      "name": "skill-review",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/jhoblitt/skill-review-claude.git",
+        "path": "plugins/skill-review",
+        "sha": "f0d5f8f0403b74998f6afa6688601b8aaf5950f5"
+      },
+      "description": "External: reviews skill, agent and reference prose for drift, concurrency, token usage and security.",
+      "category": "skill-authoring"
+    },
+    {
+      "name": "skill-tools",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/Pluneto/skills.git",
+        "path": "plugins/skill-tools",
+        "sha": "d689d30c17d56f90675d59a5ba5af5b50da94843"
+      },
+      "description": "External: skill authoring and maintenance skills.",
+      "category": "skill-authoring"
+    },
+    {
+      "name": "skill-dev",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/JanSzewczyk/claude-plugins.git",
+        "path": "plugins/skill-dev",
+        "sha": "43b86f2b5d62bd8ff5895eea64b4452fbfe2e690"
+      },
+      "description": "External: quality audit of a single skill.",
+      "category": "skill-authoring"
+    },
+    {
+      "name": "skillspector",
+      "source": {
+        "source": "github",
+        "repo": "NVIDIA/skillspector",
+        "sha": "48e0f942ea1f5fdb7aa096a6f65a0adeda2ecc4e"
+      },
+      "description": "External: security scanner for agent skills (prompt injection, exfiltration, supply chain).",
+      "category": "skill-authoring",
+      "skills": [
+        "./skills/skill-inspector"
+      ]
+    },
+    {
+      "name": "sentry-skills",
+      "source": {
+        "source": "github",
+        "repo": "getsentry/skills",
+        "sha": "a582c51ee29d0f35e6ac321340796f77d43da733"
+      },
+      "description": "External: Sentry engineering skills, including skill-scanner.",
+      "category": "skill-authoring"
     }
   ]
 }
