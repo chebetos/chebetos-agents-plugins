@@ -1,0 +1,11 @@
+{
+  "name": "hello-skill",
+  "private": true,
+  "type": "module",
+  "chebetos": {
+    "native": ["greet"]
+  },
+  "dependencies": {
+    "picocolors": "1.1.1"
+  }
+}

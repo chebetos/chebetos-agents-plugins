@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "types": ["bun", "node"]
   },
-  "include": ["scripts/**/*.ts", "templates/**/*.ts"]
+  "include": ["scripts/**/*.ts", "templates/**/*.ts", "plugins/*/skills/*/scripts/**/*.ts"]
 }

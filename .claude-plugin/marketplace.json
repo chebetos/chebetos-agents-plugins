@@ -2,14 +2,18 @@
   "name": "chebetos-agents-plugins",
   "description": "Agent skills, subagents and plugins for daily engineering work.",
   "version": "0.1.0",
-  "owner": { "name": "chebetos", "url": "https://github.com/chebetos" },
+  "owner": {
+    "name": "chebetos",
+    "url": "https://github.com/chebetos"
+  },
   "plugins": [
     {
       "name": "hello",
       "source": "./plugins/hello",
       "description": "Example plugin used to validate the marketplace structure and release pipeline. Safe to delete.",
       "version": "0.1.0",
-      "category": "example"
+      "category": "example",
+      "hooks": "./com.claude-code/hooks/hooks.json"
     }
   ]
 }
