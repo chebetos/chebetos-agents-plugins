@@ -25,6 +25,59 @@
           }
         ]
       }
+    },
+    {
+      "name": "skill-creator",
+      "source": {
+        "source": "git-subdir",
+        "url": "anthropics/claude-plugins-official",
+        "path": "plugins/skill-creator",
+        "sha": "73c8cf3ea7e296057b467990f2f5d61b4c922260"
+      },
+      "description": "External: create, evaluate and optimise skills (Anthropic).",
+      "category": "skill-authoring"
+    },
+    {
+      "name": "plugin-dev",
+      "source": {
+        "source": "git-subdir",
+        "url": "anthropics/claude-plugins-official",
+        "path": "plugins/plugin-dev",
+        "sha": "73c8cf3ea7e296057b467990f2f5d61b4c922260"
+      },
+      "description": "External: plugin, skill, agent and hook development guidance (Anthropic).",
+      "category": "skill-authoring"
+    },
+    {
+      "name": "superpowers",
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers",
+        "sha": "22f0b463e7a5e579904dd6211a520321035526f7"
+      },
+      "description": "External: engineering workflow skills, including writing-skills.",
+      "category": "skill-authoring"
+    },
+    {
+      "name": "mattpocock-skills",
+      "source": {
+        "source": "github",
+        "repo": "mattpocock/skills",
+        "sha": "abeeaf95660ba9e8b7c753eb38f441ca707a8823"
+      },
+      "description": "External: engineering skills, including writing-great-skills.",
+      "category": "skill-authoring"
+    },
+    {
+      "name": "skill-seekers",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/yusufkaraaslan/Skill_Seekers.git",
+        "path": "distribution/claude-plugin",
+        "sha": "15a67e3c1e7ceb6c63b88f9f3fe480d7b547fe22"
+      },
+      "description": "External: turn docs, PDFs, EPUBs and repositories into skills.",
+      "category": "skill-authoring"
     }
   ]
 }
