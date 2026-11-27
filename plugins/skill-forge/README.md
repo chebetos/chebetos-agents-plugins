@@ -6,7 +6,8 @@ skills and subagents can consult. See [`CONTEXT.md`](../../CONTEXT.md) for the v
 
 ## Status
 
-Skeleton. Only the `consult-reference` skill and its `list-references` entrypoint exist so far.
+Skeleton. Only the `consult-reference` skill exists so far: its `list-references` entrypoint, the consult flow
+with its output contract, and usage examples for implementers, verifiers and subagents.
 
 ## Setup
 
