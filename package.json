@@ -1,0 +1,22 @@
+{
+  "name": "chebetos-agents-plugins",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "validate": "bun scripts/validate.ts",
+    "typecheck": "tsc --noEmit && pnpm -r --if-present typecheck",
+    "test": "bun test",
+    "build": "bun scripts/build.ts",
+    "sync-runtime": "bun scripts/sync-runtime.ts",
+    "lint:agents": "pnpx agnix@0.61.0 ."
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "@types/node": "26.6.6",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "7.0.2",
+    "yaml": "2.9.1"
+  }
+}

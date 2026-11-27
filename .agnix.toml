@@ -1,0 +1,2 @@
+tools = ["claude-code"]
+exclude = ["node_modules", ".cache", "dist", "tests/fixtures"]
