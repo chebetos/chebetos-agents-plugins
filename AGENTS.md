@@ -5,25 +5,26 @@ Plugins follow the open Agent Plugins standard; Claude Code and APM consume them
 
 ## References
 
-| Topic | Source |
-| --- | --- |
-| Plugin package format (normative) | <https://agent-plugins.org/specification> |
-| Skill format (`SKILL.md`) | <https://agentskills.io/specification> |
-| Claude Code marketplaces | <https://code.claude.com/docs/en/plugins/marketplace-reference.md> |
-| APM (Microsoft Agent Package Manager) | <https://microsoft.github.io/apm/> |
+| Topic                                 | Source                                                             |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| Plugin package format (normative)     | <https://agent-plugins.org/specification>                          |
+| Skill format (`SKILL.md`)             | <https://agentskills.io/specification>                             |
+| Claude Code marketplaces              | <https://code.claude.com/docs/en/plugins/marketplace-reference.md> |
+| APM (Microsoft Agent Package Manager) | <https://microsoft.github.io/apm/>                                 |
 
 ## Standard vs. harness-specific
 
 When sources conflict, the Agent Plugins standard wins. Anything else is an extension and stays isolated.
 
-| Piece | Status |
-| --- | --- |
-| `plugins/<name>/plugin.json` (closed schema, `$schema` required) | Standard |
-| `plugins/<name>/skills/<skill>/SKILL.md` | Standard (Agent Skills) |
-| `plugins/<name>/mcp.json` (`$schema` + `mcpServers`) | Standard |
-| `plugins/<name>/<reverse.domain>/...` (e.g. hooks, agents) | Standard extension namespace, owned by that client |
-| `.claude-plugin/marketplace.json` | Claude Code catalog format, NOT part of the standard |
-| APM marketplace/`apm.yml` | APM-specific, see "APM" below |
+| Piece                                                            | Status                                               |
+| ---------------------------------------------------------------- | ---------------------------------------------------- |
+| `plugins/<name>/plugin.json` (closed schema, `$schema` required) | Standard                                             |
+| `plugins/<name>/skills/<skill>/SKILL.md`                         | Standard (Agent Skills)                              |
+| `plugins/<name>/mcp.json` (`$schema` + `mcpServers`)             | Standard                                             |
+| `plugins/<name>/<reverse.domain>/...` (e.g. hooks, agents)       | Standard extension namespace, owned by that client   |
+| `.claude-plugin/marketplace.json`                                | Claude Code catalog format, NOT part of the standard |
+| APM marketplace/`apm.yml`                                        | APM-specific, see "APM" below                        |
+| `plugins/<name>/skills/<skill>/scripts/`, `package.json`         | Repo convention, see "Scripts and runtime"           |
 
 Hooks, subagents and commands are outside Agent Plugins v1. Do not add them to `plugin.json`
 (unknown top-level fields are schema violations); put them under a reverse-domain directory.
@@ -35,28 +36,61 @@ Hooks, subagents and commands are outside Agent Plugins v1. Do not add them to `
 plugins/<name>/
   plugin.json                     # standard manifest; source of truth for the plugin version
   skills/<skill>/SKILL.md         # skill dir name == frontmatter `name`
+  skills/<skill>/scripts/*.ts     # optional script entrypoints (+ package.json, pnpm-lock.yaml)
   mcp.json                        # optional
-scripts/validate.mjs              # repo validation
+  skills/init/, scripts/run.sh,
+  com.claude-code/hooks/hooks.json  # runtime files, copied from templates/runtime/ (do not edit)
+templates/runtime/                # canonical init skill, run.sh and SessionStart hook
+scripts/                          # validate.ts, build.ts, sync-runtime.ts, lib/
 release-please-config.json        # per-plugin release configuration
+.github/workflows/                # ci.yml, release-please.yml
 ```
 
-`plugins/hello/` is a disposable example that proves the layout and the release pipeline.
+`plugins/hello/` is a disposable example that proves the layout, the runtime and the release pipeline.
 
 ## Commands
 
 ```bash
-node scripts/validate.mjs         # manifests, SKILL.md frontmatter, version consistency
+pnpm install                      # root and skill dependencies (pnpm workspace)
+pnpm validate                     # manifests, SKILL.md, marketplace, release-please, runtime copies
+pnpm typecheck && pnpm test       # tsc and bun test
+pnpm build ${plugin}              # release assets in dist/${plugin}/ (needs bun)
+pnpm sync-runtime                 # copy templates/runtime/ into plugins that ship scripts
+pnpm lint:agents                  # agnix (pinned version) over instructions, skills, hooks, manifests
 claude plugin validate .          # Claude Code's own marketplace validation
-claude plugin validate ./plugins/<name>
+claude plugin validate ./plugins/${name}
 ```
+
+## Scripts and runtime
+
+- Scripts of the repo and of the skills are TypeScript, run with `bun` or `pnpx tsx@${version}` (pinned, never `latest`).
+  Python stays allowed in skills when TypeScript does not fit: `python3` with the stdlib only, or `uv run --script` (PEP 723).
+- A skill with scripts has its own `package.json` and `pnpm-lock.yaml` (pnpm workspace, one lockfile per package).
+  Entrypoints are `skills/${skill}/scripts/*.ts`; each exports `main(argv)` and calls it under `if (import.meta.main)`.
+- Skills call scripts through `${CLAUDE_PLUGIN_ROOT}/scripts/run.sh ${skill} ${script} [args]`, never directly.
+- Users install the runtime once per plugin version with `/${plugin}:init`, in one of three modes:
+  `source` (install dependencies), `js` (download bundles) or `native` (download a compiled binary).
+  State lives in `${CLAUDE_PLUGIN_DATA}` (fallback `${XDG_DATA_HOME:-~/.local/share}/chebetos-agents-plugins/${plugin}`).
+  `run.sh` refuses to run when the installed runtime does not match the plugin version.
+- Native binaries are opt-in per script: list the script in `"chebetos": {"native": ["${script}"]}` of the skill's
+  `package.json`. All opted-in scripts of a plugin compile into one dispatcher binary
+  (`${plugin} ${skill} ${script}`, plus `--version` and `--list`) for darwin/linux on arm64/x64. Scripts that are not
+  native fall back to the bundle, which the native archive also contains.
+- Releases attach `${plugin}-${version}-js.tar.gz`, `${plugin}-${version}-${os}-${arch}.tar.gz` and `SHA256SUMS`
+  to the `${plugin}-v${version}` GitHub release; `init.sh` verifies the checksum.
+- `templates/runtime/` is canonical. Never edit the copies in plugins: change the template and run `pnpm sync-runtime`.
+  `pnpm validate` fails when a copy differs.
+- Claude Code loads marketplace `hooks` only as an inline object, so `sync-runtime` copies the `SessionStart` hook
+  from `com.claude-code/hooks/hooks.json` into the plugin entry of `marketplace.json`.
 
 ## Adding a plugin
 
 1. Create `plugins/<name>/plugin.json` (name 1-64 chars, `a-z0-9.-`, no `--`/`..`) with `version: "0.1.0"`.
 2. Add skills under `plugins/<name>/skills/<skill>/SKILL.md` (Agent Skills spec).
-3. Add an entry to `.claude-plugin/marketplace.json` (`name` equal to `plugin.json` name, `source: "./plugins/<name>"`, same `version`).
-4. Register the package in `release-please-config.json` and `.release-please-manifest.json`.
-5. Run the validation commands above.
+3. If a skill has scripts, add `scripts/*.ts`, `package.json` and run `pnpm install`; then run `pnpm sync-runtime`.
+4. Add an entry to `.claude-plugin/marketplace.json` (`name` equal to `plugin.json` name, `source: "./plugins/<name>"`, same `version`).
+5. Register the package in `release-please-config.json` and `.release-please-manifest.json`.
+6. Run `pnpm validate`, `pnpm typecheck`, `pnpm test`, `pnpm lint:agents` and the `claude plugin validate` commands.
 
 ## Commits and releases
 
