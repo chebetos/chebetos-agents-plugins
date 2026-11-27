@@ -217,3 +217,182 @@ describe("runtime checks", () => {
     expect(errors.some((e) => e.includes("missing"))).toBe(true);
   });
 });
+
+describe("external marketplace entries", () => {
+  const SHA = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0";
+
+  function withExternal(source: unknown): void {
+    makeRepo();
+    write(".claude-plugin/marketplace.json", {
+      name: "m",
+      plugins: [
+        { name: "demo", source: "./plugins/demo", version: "0.1.0" },
+        { name: "ext", source },
+      ],
+    });
+  }
+
+  test("accepts a github entry pinned by sha without plugin.json", async () => {
+    withExternal({ source: "github", repo: "o/r", sha: SHA });
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
+  test("accepts a git-subdir entry pinned by sha", async () => {
+    withExternal({ source: "git-subdir", url: "o/r", path: "p/x", sha: SHA });
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
+  test("requires a sha on external entries", async () => {
+    withExternal({ source: "github", repo: "o/r", ref: "main" });
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes('"ext"') && e.includes("sha"))).toBe(true);
+  });
+
+  test("rejects a short or uppercase sha", async () => {
+    withExternal({ source: "github", repo: "o/r", sha: "ABC123" });
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes('"ext"') && e.includes("sha"))).toBe(true);
+  });
+});
+
+describe("reference skills", () => {
+  const SKILL = "plugins/demo/skills/ref";
+  const FM = "---\nname: ref\ndescription: Reference for X.\ndisable-model-invocation: true\nmetadata:\n  kind: reference\n---\n";
+  const INDEX = "# Ref\n\n- [guide](references/guide.md) - load when you need the usage guide.\n";
+
+  function makeRef(): void {
+    makeRepo();
+    write(`${SKILL}/SKILL.md`, FM + INDEX);
+    write(`${SKILL}/references/guide.md`, "# Guide\n");
+    for (const f of ["SOURCES", "DECISIONS", "HISTORY"]) write(`${SKILL}/${f}.md`, `# ${f}\n`);
+  }
+
+  const lines = (n: number): string => `# Doc\n${"line\n".repeat(n - 1)}`;
+
+  test("accepts a complete reference skill", async () => {
+    makeRef();
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
+  test.each(["SOURCES.md", "DECISIONS.md", "HISTORY.md"])("requires %s", async (file) => {
+    makeRef();
+    rmSync(join(root, SKILL, file));
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes(file))).toBe(true);
+  });
+
+  test("requires disable-model-invocation: true", async () => {
+    makeRef();
+    write(`${SKILL}/SKILL.md`, FM.replace("disable-model-invocation: true\n", "") + INDEX);
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("disable-model-invocation"))).toBe(true);
+  });
+
+  test("requires every top-level reference to be indexed in SKILL.md", async () => {
+    makeRef();
+    write(`${SKILL}/references/extra.md`, "# Extra\n");
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("extra.md") && e.includes("index"))).toBe(true);
+  });
+
+  test("rejects index links to missing files", async () => {
+    makeRef();
+    write(`${SKILL}/SKILL.md`, `${FM}${INDEX}- [gone](references/gone.md) - load when gone.\n`);
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("gone.md"))).toBe(true);
+  });
+
+  test("requires a when-to-load hint on index links", async () => {
+    makeRef();
+    write(`${SKILL}/SKILL.md`, `${FM}# Ref\n\n- [guide](references/guide.md)\n`);
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("guide.md") && e.includes("when"))).toBe(true);
+  });
+
+  test("indexes a split topic through its index.md", async () => {
+    makeRef();
+    write(`${SKILL}/SKILL.md`, `${FM}# Ref\n\n- [patterns](references/patterns/index.md) - load for any pattern question.\n`);
+    rmSync(join(root, SKILL, "references/guide.md"));
+    write(`${SKILL}/references/patterns/index.md`, "# Patterns\n");
+    write(`${SKILL}/references/patterns/a.md`, "# A\n");
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
+  test("requires index.md in reference subfolders", async () => {
+    makeRef();
+    write(`${SKILL}/references/patterns/a.md`, "# A\n");
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("patterns") && e.includes("index.md"))).toBe(true);
+  });
+
+  test("accepts a document of 300 lines without warnings", async () => {
+    makeRef();
+    write(`${SKILL}/references/guide.md`, lines(300));
+    const warnings: string[] = [];
+    expect(await validate(root, { fetchSchema, warnings })).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
+  test("warns above 300 lines", async () => {
+    makeRef();
+    write(`${SKILL}/references/guide.md`, lines(301));
+    const warnings: string[] = [];
+    expect(await validate(root, { fetchSchema, warnings })).toEqual([]);
+    expect(warnings.some((w) => w.includes("guide.md") && w.includes("301"))).toBe(true);
+  });
+
+  test("fails above 500 lines", async () => {
+    makeRef();
+    write(`${SKILL}/references/guide.md`, lines(501));
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("guide.md") && e.includes("501"))).toBe(true);
+  });
+
+  test("applies the length limit to references of ordinary skills", async () => {
+    makeRepo();
+    write("plugins/demo/skills/demo/references/big.md", lines(501));
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("big.md"))).toBe(true);
+  });
+
+  test("accepts a cross-document link with a when-to-read hint", async () => {
+    makeRef();
+    write(`${SKILL}/references/guide.md`, "# Guide\n\nFor smells read [smells](smells.md) when reviewing code.\n");
+    write(`${SKILL}/references/smells.md`, "# Smells\n");
+    write(`${SKILL}/SKILL.md`, `${FM}${INDEX}- [smells](references/smells.md) - load when reviewing code.\n`);
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
+  test("rejects a broken cross-document link", async () => {
+    makeRef();
+    write(`${SKILL}/references/guide.md`, "# Guide\n\nRead [x](nowhere.md) when you are curious.\n");
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("guide.md") && e.includes("nowhere.md"))).toBe(true);
+  });
+
+  test("requires a when-to-read hint on cross-document links", async () => {
+    makeRef();
+    write(`${SKILL}/references/guide.md`, "# Guide\n\n[smells](smells.md)\n");
+    write(`${SKILL}/references/smells.md`, "# Smells\n");
+    write(`${SKILL}/SKILL.md`, `${FM}${INDEX}- [smells](references/smells.md) - load when reviewing code.\n`);
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("guide.md") && e.includes("when"))).toBe(true);
+  });
+
+  test("ignores links inside code fences and external links", async () => {
+    makeRef();
+    write(
+      `${SKILL}/references/guide.md`,
+      "# Guide\n\n```md\n[x](nowhere.md)\n```\n\nSee [site](https://example.com).\n",
+    );
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
+  test("rejects committed PDF and EPUB files", async () => {
+    makeRef();
+    write(`${SKILL}/book.pdf`, "x");
+    write(`${SKILL}/book.EPUB`, "x");
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.filter((e) => e.includes("book."))).toHaveLength(2);
+  });
+});

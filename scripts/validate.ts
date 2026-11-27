@@ -4,7 +4,7 @@
  * release-please consistency. Runs with `bun` or `pnpx tsx`.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020.js";
@@ -23,9 +23,43 @@ export type FetchSchema = (url: string) => Promise<object>;
 
 export interface ValidateOptions {
   fetchSchema?: FetchSchema;
+  /** Receives non-fatal findings (e.g. documents above the length target). */
+  warnings?: string[];
 }
 
 const SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const FULL_SHA = /^[0-9a-f]{40}$/;
+const MAX_DOC_LINES_OK = 300;
+const MAX_DOC_LINES = 500;
+const REFERENCE_FILES = ["SOURCES.md", "DECISIONS.md", "HISTORY.md"];
+const LINK = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+
+function listFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name === "node_modules" || entry.name === ".git") return [];
+    const path = join(dir, entry.name);
+    return entry.isDirectory() ? listFiles(path) : [path];
+  });
+}
+
+function stripFences(text: string): string {
+  return text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "");
+}
+
+function hasHint(line: string): boolean {
+  return (line.replace(/\[[^\]]*\]\([^)]*\)/g, "").match(/\p{L}{2,}/gu) ?? []).length >= 3;
+}
+
+function linksOf(text: string): { target: string; hint: boolean }[] {
+  return stripFences(text)
+    .split(/\r?\n/)
+    .flatMap((line) => [...line.matchAll(LINK)].map((m) => ({ target: m[1] ?? "", hint: hasHint(line) })));
+}
+
+function isLocal(target: string): boolean {
+  return !/^([a-z][a-z0-9+.-]*:|#)/i.test(target);
+}
 
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
@@ -103,19 +137,19 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     }
   }
 
-  function checkSkill(path: string, dirName: string): void {
+  function checkSkill(path: string, dirName: string): Record<string, unknown> | undefined {
     const text = readFileSync(path, "utf8");
     const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
     if (!match) {
       errors.push(`${rel(path)}: missing YAML frontmatter`);
-      return;
+      return undefined;
     }
     let fm: Record<string, unknown>;
     try {
       fm = (parseYaml(match[1] ?? "") ?? {}) as Record<string, unknown>;
     } catch (err) {
       errors.push(`${rel(path)}: invalid frontmatter YAML (${String(err)})`);
-      return;
+      return undefined;
     }
     const name = fm.name;
     if (typeof name !== "string" || name.length === 0) {
@@ -130,6 +164,63 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     }
     if (typeof fm.description !== "string" || fm.description.trim() === "") {
       errors.push(`${rel(path)}: frontmatter "description" is required`);
+    }
+    return fm;
+  }
+
+  function checkReferences(skillDir: string, fm: Record<string, unknown>): void {
+    const refsDir = join(skillDir, "references");
+    const docs = listFiles(refsDir).filter((f) => f.endsWith(".md"));
+    for (const doc of docs) {
+      const text = readFileSync(doc, "utf8");
+      const lineCount = text.split(/\r?\n/).length - (text.endsWith("\n") ? 1 : 0);
+      if (lineCount > MAX_DOC_LINES) {
+        errors.push(`${rel(doc)}: ${lineCount} lines exceeds ${MAX_DOC_LINES}; split it into a references/<topic>/ folder with an index.md`);
+      } else if (lineCount > MAX_DOC_LINES_OK) {
+        options.warnings?.push(`${rel(doc)}: ${lineCount} lines exceeds ${MAX_DOC_LINES_OK}; consider splitting it`);
+      }
+      for (const { target, hint } of linksOf(text)) {
+        if (!isLocal(target)) continue;
+        const file = resolve(dirname(doc), target.split("#")[0] ?? "");
+        if (!existsSync(file)) {
+          errors.push(`${rel(doc)}: link to missing file ${target}`);
+        } else if (!hint) {
+          errors.push(`${rel(doc)}: link to ${target} needs a short hint of when to read it`);
+        }
+      }
+    }
+    const dirs = new Set(docs.map((d) => dirname(d)).filter((d) => d !== refsDir));
+    for (const dir of dirs) {
+      if (!existsSync(join(dir, "index.md"))) errors.push(`${rel(dir)}: split topic needs an index.md`);
+    }
+
+    const meta = fm.metadata as { kind?: unknown } | null | undefined;
+    if (meta?.kind !== "reference") return;
+    const skillFile = join(skillDir, "SKILL.md");
+    if (fm["disable-model-invocation"] !== true) {
+      errors.push(`${rel(skillFile)}: reference skills require disable-model-invocation: true`);
+    }
+    for (const file of REFERENCE_FILES) {
+      if (!existsSync(join(skillDir, file))) errors.push(`${rel(skillDir)}: reference skill is missing ${file}`);
+    }
+    const indexed = new Set<string>();
+    for (const { target, hint } of linksOf(readFileSync(skillFile, "utf8"))) {
+      if (!target.startsWith("references/")) continue;
+      const clean = (target.split("#")[0] ?? "").replace(/\/$/, "");
+      indexed.add(clean);
+      if (!existsSync(join(skillDir, clean))) {
+        errors.push(`${rel(skillFile)}: index links to missing file ${target}`);
+      } else if (!hint) {
+        errors.push(`${rel(skillFile)}: index link to ${target} needs a hint of when to load it`);
+      }
+    }
+    for (const entry of existsSync(refsDir) ? readdirSync(refsDir, { withFileTypes: true }) : []) {
+      const expected = entry.isDirectory() ? `references/${entry.name}/index.md` : `references/${entry.name}`;
+      if (!entry.isDirectory() && !entry.name.endsWith(".md")) continue;
+      const folder = `references/${entry.name}`;
+      if (!indexed.has(expected) && !(entry.isDirectory() && indexed.has(folder))) {
+        errors.push(`${rel(skillFile)}: ${expected} is not listed in the index`);
+      }
     }
   }
 
@@ -174,7 +265,13 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
         errors.push(`${rel(join(dir, "skills", skill))}: missing SKILL.md`);
         continue;
       }
-      checkSkill(skillFile, skill);
+      const fm = checkSkill(skillFile, skill);
+      if (fm) checkReferences(join(dir, "skills", skill), fm);
+    }
+    for (const file of listFiles(dir)) {
+      if (/\.(pdf|epub)$/i.test(file)) {
+        errors.push(`${rel(file)}: PDF and EPUB sources must not be committed (ADR 0011)`);
+      }
     }
     checkRuntime(dir);
   }
@@ -193,11 +290,23 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     errors.push(`${rel(marketplacePath)}: file not found`);
   } else {
     const market = readJson(marketplacePath) as {
-      plugins?: { name?: string; source?: string; version?: string; hooks?: unknown }[];
+      plugins?: {
+        name?: string;
+        source?: string | { sha?: unknown };
+        version?: string;
+        hooks?: unknown;
+      }[];
     };
     const entries = market.plugins ?? [];
     const listed = new Set<string>();
     for (const entry of entries) {
+      if (typeof entry.source === "object" && entry.source !== null) {
+        const sha = entry.source.sha;
+        if (typeof sha !== "string" || !FULL_SHA.test(sha)) {
+          errors.push(`${rel(marketplacePath)}: plugin "${entry.name}" has an external source without a 40-character lowercase "sha"`);
+        }
+        continue;
+      }
       const source = typeof entry.source === "string" ? resolve(root, entry.source) : undefined;
       const manifestPath = source ? join(source, "plugin.json") : undefined;
       if (!source || !manifestPath || !existsSync(manifestPath)) {
@@ -262,7 +371,9 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
 
 if (import.meta.main) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  const errors = await validate(root);
+  const warnings: string[] = [];
+  const errors = await validate(root, { warnings });
+  for (const warning of warnings) console.warn(`warning: ${warning}`);
   if (errors.length > 0) {
     for (const error of errors) console.error(`error: ${error}`);
     console.error(`\n${errors.length} problem(s) found`);
