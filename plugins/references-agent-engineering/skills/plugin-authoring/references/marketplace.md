@@ -2,6 +2,17 @@
 
 The Claude Code catalog format (`.claude-plugin/marketplace.json`): entries, source types, pinning, hooks and agents fields, external entries and validation. Read it when you add or edit a plugin entry. The Agent Plugins standard has no marketplace format [agent-plugins-spec Coverage], so everything here is Claude Code specific.
 
+## Contents
+
+- File and required fields
+- Entry fields
+- Source types
+- Pinning and external entries
+- Local test loop
+- Hosting and access
+- Renames and removals
+- Gotchas
+
 ## File and required fields
 
 - A marketplace is a directory or git repository with `.claude-plugin/marketplace.json`, listing plugins and where to fetch each [cc-plugin-marketplaces Intro].
@@ -68,7 +79,7 @@ This is how this repo ships the Claude Code parts of a standard plugin.
 - `agents` is an array of `.md` file paths starting with `./`; directories are not accepted, and every agent must be listed [cc-plugins-reference Path-only fields; szewczyk-marketplace-creator rules list-every-agent-file]. Verified: subagents in `com.claude-code/agents` load only through this field.
 - `hooks` in an entry is an inline object holding the bare event map, with no `"hooks"` wrapper. A path or an array passes `validate` and never runs [szewczyk-marketplace-creator create.md How to add a plugin entry]. Verified: marketplace hooks load only as an inline object.
 - The hook source of truth is `com.claude-code/hooks/hooks.json` (wrapped file form). `sync-runtime` copies the event map into the entry and `validate` checks that both match [AGENTS.md Scripts and runtime; ADR 0005]. See [hooks.md](hooks.md): read it for the three wrapper shapes.
-- Entry `version` is written by release-please and equals `plugin.json` `version`. Do not set it by hand (decision D7); see [structure.md](structure.md): read it for the release flow.
+- Entry `version` is written by release-please and equals `plugin.json` `version`. Do not set it by hand (decision D7); see the Versioning section of the structure document.
 
 ## Source types
 

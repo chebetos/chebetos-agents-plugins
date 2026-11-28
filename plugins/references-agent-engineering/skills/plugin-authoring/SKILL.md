@@ -16,5 +16,6 @@ Plugin layout under the Agent Plugins standard and Claude Code, marketplace entr
 - [MCP](references/mcp.md): load when bundling an MCP server or letting a subagent use one.
 - [Toolchain](references/toolchain.md): load when choosing, pinning or running linters, scanners and CI checks.
 - [Security](references/security.md): load when publishing a plugin or reviewing a third-party plugin before install.
-
-Also: [SOURCES.md](SOURCES.md), [DECISIONS.md](DECISIONS.md), [HISTORY.md](HISTORY.md).
+- [DECISIONS.md](DECISIONS.md): load before answering; it overrides what the Sources say.
+- [SOURCES.md](SOURCES.md): load to check where a claim came from.
+- [HISTORY.md](HISTORY.md): load to see what changed and when.

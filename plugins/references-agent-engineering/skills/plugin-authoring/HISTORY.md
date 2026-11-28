@@ -16,3 +16,8 @@ Three questions answered through the consult-reference flow by a read-only agent
 | Which hook JSON shapes exist, and which does a marketplace entry accept? | hooks.md, marketplace.md | right file, first try |
 | How is an external marketplace entry pinned?                             | marketplace.md           | right file, first try |
 | With which flags must skill-check run, and why?                          | toolchain.md             | right file, first try |
+
+## 2026-11-28: audit fixes
+
+- Documents: corrected `--plugin-dev` to `--plugin-dir`; D2 now names `check-runner`; added Contents lists; removed citations to private files; aligned the `initialPrompt` statement with the Claude Code docs.
+- Notes: fixes from the first audit; no Source changed.

@@ -2,6 +2,17 @@
 
 Events, matchers, input and output contract, exit codes, the three file shapes, plugin-level hooks and safe patterns. Hooks are outside the Agent Plugins v1 standard, so everything here is Claude Code specific [agent-plugins-spec 7]. Read it before writing or reviewing a hook.
 
+## Contents
+
+- When a hook is the right tool
+- The three file shapes
+- Events and matchers
+- Input and output
+- Timeouts
+- Plugin-level hooks and subagents
+- Safe patterns
+- Debugging
+
 ## When a hook is the right tool
 
 - Hooks give deterministic control at lifecycle points; they do not depend on the model choosing to act [cc-hooks-guide Intro]. A rule that must hold every time belongs in a hook, not in a skill or in CLAUDE.md [cc-hooks-guide Intro; szewczyk-plugin-creator rules Enforce a rule].
@@ -78,8 +89,8 @@ Structure inside the event: `hooks.${Event}[] -> { matcher, hooks: [{ type, comm
 Decision D1: do not put `hooks`, `mcpServers` or `permissionMode` in the frontmatter of a plugin subagent. Claude Code ignores them there [szewczyk-plugin-creator components How to add a subagent]. A guard for a subagent is a plugin-level hook.
 
 - Plugin hooks fire whenever the plugin is loaded, not only while the plugin's skills or agents run [szewczyk-plugin-creator components How to add a hook]. A broad plugin hook therefore also affects the main session and other subagents.
-- Narrow it. Match the tool name tightly. For SubagentStart and SubagentStop use the agent type matcher [cc-hooks-guide Filter hooks with matchers]. For tool events that fire inside a subagent, have the script read the agent type from the stdin JSON and exit 0 when it is not the target. The Digests do not confirm the exact input field name, so verify it with `claude --debug-file ${path}` and a printed copy of the stdin before relying on it.
-- Frontmatter hooks are valid in standalone `.claude/agents/` files and in skills, where they live only while that component runs [cc-hooks-guide Configure hook location]. Keep the user's rule of frontmatter validators for those, not for plugin agents.
+- Narrow it. Match the tool name tightly. For SubagentStart and SubagentStop use the agent type matcher [cc-hooks-guide Filter hooks with matchers]. For tool events that fire inside a subagent, have the script read the agent type from the stdin JSON and exit 0 when it is not the target. The hooks documentation names `agent_type` in the common input fields; for a plugin subagent its value is the scoped name `${plugin}:${agent}`. Print the stdin with `claude --debug-file ${path}` before relying on it.
+- Frontmatter hooks are valid in standalone `.claude/agents/` files and in skills, where they live only while that component runs [cc-hooks-guide Configure hook location]. Do not use frontmatter hooks in plugin agents; they are ignored there.
 - Plugin hooks merge with the user's hooks and run in parallel [plugin-dev-hook-development Plugin Hook Configuration].
 - After converting a `.claude/` setup into a plugin, delete the originals: hooks have no prefix and run twice [szewczyk-plugin-creator create.md How to convert an existing .claude/ setup].
 

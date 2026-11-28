@@ -2,6 +2,16 @@
 
 The standard `mcp.json`, Claude Code's `.mcp.json`, transports, authentication, placeholders and how plugin MCP servers reach subagents. Read it before bundling or referencing an MCP server.
 
+## Contents
+
+- Two file shapes (conflict C24)
+- Standard `mcp.json`
+- Claude Code variants
+- Transport choice
+- Authentication and secrets
+- Plugin MCP servers and subagents (decision D1)
+- Operating notes
+
 ## Two file shapes (conflict C24)
 
 | Aspect       | Agent Plugins `mcp.json`                                      | Claude Code `.mcp.json` and manifest `mcpServers`                                                                          |
@@ -97,7 +107,7 @@ The standard `mcp.json`, Claude Code's `.mcp.json`, transports, authentication, 
 
 - A subagent that ships in a plugin ignores `mcpServers` in its frontmatter. Declare the servers at plugin level (`mcp.json` or `.mcp.json`) [szewczyk-plugin-creator components How to add a subagent; szewczyk-marketplace-creator rules put-hooks-and-mcp-servers].
 - To let a subagent use the tools, list the full tool names in its `tools` allowlist (a comma-separated string), and name the specific tools, not a whole-server wildcard.
-- To keep tool descriptions out of the main context, the user's CLAUDE.md suggests `mcpServers` in subagent frontmatter; that works only for standalone `.claude/agents/` files, not for plugin agents. Mention it as a limit, do not write the field in plugin agents.
+- To keep tool descriptions out of the main context, `mcpServers` in subagent frontmatter works only for standalone `.claude/agents/` files, not for plugin agents (Decision D1). Do not write the field in plugin agents.
 - Pre-allow specific tools only. A wildcard such as `mcp__plugin_x_y__*` grants every tool of the server [plugin-dev-mcp-integration Permission Scoping]. Remember that `allowed-tools` is a pre-approval, not a restriction (see [security.md](security.md): read it for least privilege).
 - plugin-dev says agents need no pre-allow list; that is an unverified claim [plugin-dev-mcp-integration Doubts].
 

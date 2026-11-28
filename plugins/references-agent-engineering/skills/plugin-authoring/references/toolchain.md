@@ -2,6 +2,15 @@
 
 Deterministic tools that check skills, subagents, hooks, manifests and CI: what each one catches, what it sends over the network, the pinned command forms and the recommended CI set. Read it when you add a check, choose a scanner or review a CI workflow.
 
+## Contents
+
+- Principles
+- Fixture comparison (own measurement, 2026-11-26)
+- Tools: what they check and what they send
+- Native checks
+- Left out by default
+- Recommended CI set
+
 ## Principles
 
 - Pin every tool to an exact version at least 5 days old. No implicit `npx` or `uvx` download, no `latest`, no moving action tags such as `@v1`. Actions are pinned by commit SHA with the tag in a comment [AGENTS.md Gotchas; toolchain-comparison Other measured details].
@@ -11,7 +20,7 @@ Deterministic tools that check skills, subagents, hooks, manifests and CI: what 
 
 ## Fixture comparison (own measurement, 2026-11-26)
 
-A throwaway plugin fixture kept outside the repo was seeded with 11 defects: an agent with `model` and `tools` problems, an unknown hook event, a `plugin.json` with a bad name, a credential in a file, unrestricted `Bash` in `allowed-tools`, a broken relative link, a document above 500 lines, an over-long description, a bad skill name, `curl | bash`, `rm -rf ~`, and a prompt-injection sentence. Versions: agnix 0.61.0, skillsaw 0.23.0, skill-check 1.2.0, SkillSpector commit 48e0f942 with `--no-llm`, gitleaks, and the repo's `scripts/validate.ts` [toolchain-comparison Method].
+A throwaway plugin fixture, not kept in the repo (the comparison cannot be re-run from here), was seeded with 11 defects: an agent with `model` and `tools` problems, an unknown hook event, a `plugin.json` with a bad name, a credential in a file, unrestricted `Bash` in `allowed-tools`, a broken relative link, a document above 500 lines, an over-long description, a bad skill name, `curl | bash`, `rm -rf ~`, and a prompt-injection sentence. Versions: agnix 0.61.0, skillsaw 0.23.0, skill-check 1.2.0, SkillSpector commit 48e0f942 with `--no-llm`, gitleaks, and the repo's `scripts/validate.ts` [toolchain-comparison Method].
 
 | Tool                    | Result on the fixture                                                                                                                                                                                                                           |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -55,7 +64,7 @@ skillsaw
 
 - Validates `SKILL.md` structure, frontmatter, description quality, body limits and local links, with a 0 to 100 score; skills only, not subagents, hooks or manifests [tool-skill-check Features, Rules Reference, Coverage].
 - Warning: `skill-check check` runs a security scan by default through Snyk `agent-scan` (mcp-scan) launched with `uvx` and no pinned version. Missing scanner dependencies are installed automatically. The `snyk/agent-scan` README says it needs `SNYK_TOKEN` and sends skill content to Snyk's API with secrets redacted. Our first unrequested run reported 0 findings with `skills=unknown`, which proves nothing, and the real traffic was not captured [tool-skill-check Security Scan; toolchain-comparison Warning about skill-check's default security scan].
-- Always pass `--no-security-scan` (also `--no-installs` to block installs). Never run it without them [MEMORY skill-check-runs-external-security-scan].
+- Always pass `--no-security-scan` (also `--no-installs` to block installs). Never run it without them [tool-skill-check README; Decision D7].
 - It reports `disable-model-invocation` and `argument-hint` as unknown fields, so its field check is unreliable for Claude Code frontmatter [toolchain-comparison Results].
 - Its GitHub Action disables the scan by default; `format=sarif` cannot combine with `security-scan=true`. Do not enable the scan there [tool-skill-check GitHub Action].
 - README examples use unpinned `npx skill-check .` and `@v1` [tool-skill-check Quick Start, GitHub Action].
@@ -136,5 +145,5 @@ Pin conventions for the workflow:
 - Actions by 40-character commit SHA with the tag as a comment; for example `uses: agent-sh/agnix@${sha} # v${version}` [AGENTS.md Gotchas].
 - Downloads (gitleaks) with a version-specific URL and a checksum check, not `latest` [AGENTS.md Gotchas].
 - lychee-action takes the tool version as an input (`lycheeVersion`), pinned [AGENTS.md Commands].
-- After the set runs, `lychee` and `gitleaks` cannot see prompt injection or dangerous commands; that is SkillSpector's role. See [security.md](security.md): read it for what a scanner cannot replace.
+- After the set runs, `lychee` and `gitleaks` cannot see prompt injection or dangerous commands; that is SkillSpector's role. See the security document for what a scanner cannot replace.
 - The pinned versions and commits this repo uses live in `.github/workflows/ci.yml` and in the `pnpm lint:agents` script; look there instead of copying a version from this document, which would age.

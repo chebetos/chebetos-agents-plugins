@@ -17,7 +17,6 @@ Covers the Agent Skills format and Claude Code skill behaviour: what to put in a
 - [Testing](references/testing.md): load when verifying, evaluating or iterating on a skill.
 - [Generators](references/generators.md): load when generating a skill from scraped documentation or judging a doc-to-skill tool.
 - [Antipatterns](references/antipatterns.md): load when reviewing a skill or diagnosing misbehaviour.
-
 - [DECISIONS.md](DECISIONS.md): load before answering; it overrides what the Sources say.
 - [SOURCES.md](SOURCES.md): load to check where a claim came from.
 - [HISTORY.md](HISTORY.md): load to see what changed and when.

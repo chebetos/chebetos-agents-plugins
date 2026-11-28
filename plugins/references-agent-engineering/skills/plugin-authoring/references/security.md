@@ -31,7 +31,7 @@ A plugin is code and instructions that run with your permissions. Skills steer t
 
 ## Least privilege
 
-- `allowed-tools` (skills) and `tools` (subagents) are pre-approvals or allowlists, not a sandbox. In particular, a `Bash` entry is not read-only. The user's own rule: treat `allowed-tools` and `tools` as a trust boundary, and review anything wider than read-only Bash, Read, Grep and Glob like code at PR time [user instruction Tool permissions; toolchain-comparison Results].
+- `allowed-tools` (skills) and `tools` (subagents) are pre-approvals or allowlists, not a sandbox. In particular, a `Bash` entry is not read-only. The rule used in this repo: treat `allowed-tools` and `tools` as a trust boundary, and review anything wider than read-only Bash, Read, Grep and Glob like code at PR time [toolchain-comparison Results].
 - Scope a pre-approval to a narrow, repeatable, read-only command such as `Bash(git status)`; never to a family that includes the destructive variant (user instruction).
 - Subagents: limit capability through `tools` or `disallowedTools`. Plugin subagents ignore `permissionMode`, `hooks` and `mcpServers` in frontmatter, so never rely on them as a guard (decision D1) [szewczyk-plugin-creator components How to add a subagent].
 - Put guards that must always hold in a plugin-level hook with a narrow matcher. A hook fires whenever the plugin is loaded, so test that it does not block unrelated work. A PreToolUse `deny` holds in every permission mode [cc-hooks-guide Hooks and permission modes; szewczyk-plugin-creator components How to add a hook]. See [hooks.md](hooks.md): read it for the exit-code and JSON contract.
@@ -55,7 +55,7 @@ A plugin is code and instructions that run with your permissions. Skills steer t
 
 - Know where content can go: LLM providers (SkillSpector default), a vendor API (Snyk `agent-scan` through skill-check), OSV.dev (SkillSpector `--no-llm`, dependency names and versions only), link targets (lychee without `--offline`), `http` hooks [tool-skillspector Trust model and data egress; tool-skill-check Security Scan; tool-lychee Commandline Parameters; cc-hooks-guide HTTP hooks].
 - A scanner or hook that sends content to a third party is the user's decision, recorded in `DECISIONS.md` with what leaves the machine. D2 is the example: only dependency names and versions leave, accepted for a public repository [toolchain-comparison Other measured details; DECISIONS D2].
-- For a private repository, re-ask: even dependency names may be sensitive (recommendation recorded with C6 in the research notes).
+- For a private repository, re-ask: even dependency names may be sensitive (see Decision D2).
 
 ## Review before installing a third-party plugin
 

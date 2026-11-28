@@ -16,3 +16,8 @@ Three questions answered through the consult-reference flow by a read-only agent
 | What size limit applies to SKILL.md and how is longer content organised? | structure.md      | right file, first try |
 | How should a skill description be written, and what should it avoid?     | descriptions.md   | right file, first try |
 | How is a discipline skill tested differently from a reference skill?     | testing.md        | right file, first try |
+
+## 2026-11-28: audit fixes
+
+- Documents: split `generators.md` out of `principles.md`; replaced name mentions with links; moved the trigger-tuning method to one place (`testing.md`).
+- Notes: fixes from the first audit; no Source or Decision changed.

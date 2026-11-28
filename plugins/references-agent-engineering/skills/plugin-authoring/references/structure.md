@@ -2,6 +2,17 @@
 
 Layout, manifest, naming and versioning of a plugin under the Agent Plugins standard and under Claude Code. Read it before creating a plugin or moving a component.
 
+## Contents
+
+- Two layouts, one rule for this repo
+- The standard manifest
+- Where each component lives
+- Path variables
+- Naming
+- Versioning with release-please
+- Optional files
+- Checks
+
 ## Two layouts, one rule for this repo
 
 Two documents describe a plugin, and they disagree on where the manifest lives.
@@ -54,7 +65,7 @@ Rule for this repo: follow the standard layout (root `plugin.json`), and treat t
 - Claude Code native only: `commands/`, `output-styles/`, `monitors/`, `.lsp.json`, `bin/` [cc-plugins-reference Standard layout]. Prefer `skills/` over `commands/` for new work (a recommendation without stated rationale) [cc-plugins-reference Standard layout].
 - Component directories never go inside `.claude-plugin/`; only the manifest does [cc-plugins-reference Manifest file].
 - Instructions meant for Claude's context belong in a skill, not in a plugin-root `CLAUDE.md` [cc-plugins-reference Standard layout].
-- Subagents shipped in a plugin ignore `permissionMode`, `hooks`, `mcpServers` and `initialPrompt` in their frontmatter [szewczyk-plugin-creator components How to add a subagent]. Decision D1: omit them, add a one-line note in the agent body, and limit the agent with `tools` or `disallowedTools`. Put a guard in a plugin-level hook instead (see [hooks.md](hooks.md): read it for the agent filter).
+- Subagents shipped in a plugin ignore `permissionMode`, `hooks` and `mcpServers` in their frontmatter [cc-subagents Choose the subagent scope]. One Source also lists `initialPrompt`; the Claude Code docs do not say so, so omit it anyway [szewczyk-plugin-creator components How to add a subagent]. Decision D1: omit them, add a one-line note in the agent body, and limit the agent with `tools` or `disallowedTools`. Put a guard in a plugin-level hook instead (see [hooks.md](hooks.md): read it for the agent filter).
 
 ### Claude Code only: manifest keys for custom paths
 

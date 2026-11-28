@@ -16,3 +16,8 @@ Three questions answered through the consult-reference flow by a read-only agent
 | Which frontmatter fields does a plugin subagent ignore, and what limits it instead? | frontmatter.md    | right file, first try |
 | When to split work across parallel subagents, and how to pass context?              | orchestration.md  | right file, first try |
 | How should the model of a subagent be chosen?                                       | frontmatter.md    | right file, first try |
+
+## 2026-11-28: audit fixes
+
+- Documents: split `fix-loops.md` out of `orchestration.md`; added a Contents list to `frontmatter.md`; corrected two citations.
+- Notes: fixes from the first audit; no Source or Decision changed.

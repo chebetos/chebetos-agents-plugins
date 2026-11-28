@@ -15,7 +15,6 @@ Covers when a subagent is the right tool, its frontmatter and tool limits for Cl
 - [Orchestration](references/orchestration.md): load when dispatching several agents, passing context, or collecting results.
 - [Fix loops](references/fix-loops.md): load when running an implement, review and fix loop with status reports, a round cap or a ledger.
 - [Antipatterns](references/antipatterns.md): load when reviewing a subagent or its delegation for known problems.
-
 - [DECISIONS.md](DECISIONS.md): load before answering; it overrides what the Sources say.
 - [SOURCES.md](SOURCES.md): load to check where a claim came from.
 - [HISTORY.md](HISTORY.md): load to see what changed and when.
