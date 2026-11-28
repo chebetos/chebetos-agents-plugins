@@ -14,7 +14,7 @@ import {
   RUNTIME_FILES,
   listDirs,
   pluginHasScripts,
-  runtimeHooks,
+  entryHooks,
   skillEntrypoints,
   skillNativeScripts,
 } from "./lib/plugins.ts";
@@ -371,11 +371,16 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
           `${rel(marketplacePath)}: version of "${entry.name}" is ${entry.version}, plugin.json has ${manifest.version}`,
         );
       }
-      if (pluginHasScripts(source)) {
-        const expected = existsSync(join(root, "templates", "runtime")) ? runtimeHooks(root) : undefined;
+      let expected: unknown;
+      try {
+        expected = entryHooks(root, source);
+      } catch (error) {
+        errors.push(`${rel(source)}: ${(error as Error).message}`);
+      }
+      if (expected !== undefined || pluginHasScripts(source)) {
         if (JSON.stringify(entry.hooks) !== JSON.stringify(expected)) {
           errors.push(
-            `${rel(marketplacePath)}: "hooks" of "${entry.name}" must match templates/runtime hooks (run \`pnpm sync-runtime\`)`,
+            `${rel(marketplacePath)}: "hooks" of "${entry.name}" must match the runtime and plugin hooks (run \`pnpm sync-runtime\`)`,
           );
         }
       } else if (entry.hooks !== undefined && (typeof entry.hooks !== "object" || entry.hooks === null)) {

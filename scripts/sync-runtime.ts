@@ -6,7 +6,7 @@
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { RUNTIME_FILES, listDirs, pluginHasScripts, runtimeHooks } from "./lib/plugins.ts";
+import { RUNTIME_FILES, entryHooks, listDirs, pluginHasScripts } from "./lib/plugins.ts";
 
 /**
  * Sync the runtime template into the plugins of the repository at `root`.
@@ -23,22 +23,29 @@ export function syncRuntime(root: string): string[] {
       })
     : undefined;
   const synced: string[] = [];
+  let changed = false;
 
   for (const plugin of listDirs(join(root, "plugins"))) {
     const pluginDir = join(root, "plugins", plugin);
-    if (!existsSync(join(pluginDir, "plugin.json")) || !pluginHasScripts(pluginDir)) continue;
-    for (const file of RUNTIME_FILES) {
-      const target = join(pluginDir, file);
-      mkdirSync(dirname(target), { recursive: true });
-      cpSync(join(templateDir, file), target);
-      if (file.endsWith(".sh")) chmodSync(target, 0o755);
+    if (!existsSync(join(pluginDir, "plugin.json"))) continue;
+    if (pluginHasScripts(pluginDir)) {
+      for (const file of RUNTIME_FILES) {
+        const target = join(pluginDir, file);
+        mkdirSync(dirname(target), { recursive: true });
+        cpSync(join(templateDir, file), target);
+        if (file.endsWith(".sh")) chmodSync(target, 0o755);
+      }
+      synced.push(plugin);
     }
+    const hooks = entryHooks(root, pluginDir);
     const entry = market?.plugins?.find((p) => p.name === plugin);
-    if (entry) entry.hooks = runtimeHooks(root);
-    synced.push(plugin);
+    if (entry && hooks) {
+      entry.hooks = hooks;
+      changed = true;
+    }
   }
 
-  if (market && synced.length > 0) {
+  if (market && changed) {
     writeFileSync(marketplacePath, `${JSON.stringify(market, null, 2)}\n`);
   }
   return synced;

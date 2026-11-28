@@ -22,6 +22,46 @@ export function runtimeHooks(root: string): unknown {
   return (JSON.parse(readFileSync(file, "utf8")) as { hooks: unknown }).hooks;
 }
 
+/** Hooks object: event name to its list of hook groups. */
+type HookMap = Record<string, unknown[]>;
+
+/** Relative path of the optional file with a plugin's own hooks. */
+export const PLUGIN_HOOKS_FILE = "com.claude-code/hooks/plugin-hooks.json";
+
+/**
+ * Compute the `hooks` object the marketplace entry of a plugin must carry: the
+ * runtime hooks (when the plugin ships scripts) merged event by event with the
+ * hooks in `com.claude-code/hooks/plugin-hooks.json`.
+ *
+ * @param root Repository root directory.
+ * @param pluginDir Absolute path of the plugin directory.
+ * @returns The merged hooks, or undefined when the plugin has none.
+ * @throws When `plugin-hooks.json` is not valid JSON with a `hooks` object.
+ */
+export function entryHooks(root: string, pluginDir: string): HookMap | undefined {
+  const merged: HookMap = {};
+  const add = (hooks: unknown): void => {
+    for (const [event, groups] of Object.entries(hooks as HookMap)) {
+      merged[event] = [...(merged[event] ?? []), ...groups];
+    }
+  };
+  if (pluginHasScripts(pluginDir) && existsSync(join(root, "templates", "runtime"))) add(runtimeHooks(root));
+  const file = join(pluginDir, PLUGIN_HOOKS_FILE);
+  if (existsSync(file)) {
+    let parsed: { hooks?: unknown };
+    try {
+      parsed = JSON.parse(readFileSync(file, "utf8")) as { hooks?: unknown };
+    } catch (error) {
+      throw new Error(`${PLUGIN_HOOKS_FILE} is not valid JSON: ${(error as Error).message}`);
+    }
+    if (typeof parsed.hooks !== "object" || parsed.hooks === null) {
+      throw new Error(`${PLUGIN_HOOKS_FILE} must be an object with a "hooks" object`);
+    }
+    add(parsed.hooks);
+  }
+  return Object.keys(merged).length > 0 ? merged : undefined;
+}
+
 /**
  * List the immediate subdirectories of `dir`.
  *

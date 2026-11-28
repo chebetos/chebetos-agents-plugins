@@ -206,6 +206,51 @@ describe("runtime checks", () => {
     expect(errors.some((e) => e.includes("hooks"))).toBe(true);
   });
 
+  const OWN_HOOKS = {
+    PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "python3", args: ["guard.py"] }] }],
+  };
+
+  function runtimeHooksOf(): Record<string, unknown> {
+    return JSON.parse(readFileSync(join(TEMPLATES, "runtime/com.claude-code/hooks/hooks.json"), "utf8")).hooks;
+  }
+
+  function setEntryHooks(hooks: unknown): void {
+    write(".claude-plugin/marketplace.json", {
+      name: "m",
+      plugins: [{ name: "demo", source: "./plugins/demo", version: "0.1.0", hooks }],
+    });
+  }
+
+  test("accepts entry hooks merged from the runtime and the plugin's own hooks", async () => {
+    makeRuntimeRepo();
+    write("plugins/demo/com.claude-code/hooks/plugin-hooks.json", { hooks: OWN_HOOKS });
+    setEntryHooks({ ...runtimeHooksOf(), ...OWN_HOOKS });
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
+  test("rejects entry hooks that lack the plugin's own hooks", async () => {
+    makeRuntimeRepo();
+    write("plugins/demo/com.claude-code/hooks/plugin-hooks.json", { hooks: OWN_HOOKS });
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("hooks") && e.includes("sync-runtime"))).toBe(true);
+  });
+
+  test("rejects an unparseable plugin-hooks.json", async () => {
+    makeRuntimeRepo();
+    write("plugins/demo/com.claude-code/hooks/plugin-hooks.json", "{ not json");
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("plugin-hooks.json"))).toBe(true);
+  });
+
+  test("requires the own hooks of a plugin without scripts in its entry", async () => {
+    makeRepo();
+    write("plugins/demo/com.claude-code/hooks/plugin-hooks.json", { hooks: OWN_HOOKS });
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("hooks") && e.includes("sync-runtime"))).toBe(true);
+    setEntryHooks(OWN_HOOKS);
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
   test("rejects native names that are not entrypoints", async () => {
     makeRuntimeRepo();
     write("plugins/demo/skills/demo/package.json", {

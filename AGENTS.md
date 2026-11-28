@@ -116,7 +116,8 @@ claude plugin validate ./plugins/<name>
 
 - Subagents live in `plugins/<name>/com.claude-code/agents/*.md` and each is listed in `agents` of its marketplace entry (`./com.claude-code/agents/${file}`); `pnpm validate` checks it.
 - Claude Code ignores `hooks`, `permissionMode` and `mcpServers` in the frontmatter of plugin subagents, so `validate.ts` rejects them. The only real limit is `tools` (or `disallowedTools`): prefer read-only subagents that return their result and let the calling skill write.
-- Always set `model`, `color` and `tools`. A guard that must run for one subagent needs a plugin-level hook that filters on `agent_type` (`${plugin}:${agent}`); that needs an ADR first.
+- Always set `model`, `color` and `tools`. A guard that must run for one subagent needs a plugin-level hook that filters on `agent_type` (`${plugin}:${agent}`); that needs an ADR first (see [ADR 0013](docs/adr/0013-check-runner-bash-is-guarded-by-a-plugin-hook.md)).
+- A plugin's own hooks go in `com.claude-code/hooks/plugin-hooks.json`; `pnpm sync-runtime` merges them with the runtime hook into the marketplace entry, and `pnpm validate` checks the entry.
 
 ## Reference plugins
 
