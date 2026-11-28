@@ -3,10 +3,10 @@ name: author-skill
 description: Orchestrates creating, reviewing and updating a skill, delegating each phase to the best available guide. Use when the user wants to write a new skill, review an existing one, or change one while keeping it lean, indexed and tested.
 disable-model-invocation: true
 argument-hint: "create|review|update ${path}"
-allowed-tools: Read Grep Glob Bash(${CLAUDE_PLUGIN_ROOT}/scripts/run.sh skill-forge consult-reference list-references*)
+allowed-tools: Read Grep Glob
 ---
 
-Orchestrate one skill from start to finish. The mode is the first argument: `create`, `review` or `update`; ask when it is missing or is none of the three. `${path}` is the skill directory (for `create`, where it will live); ask when it is missing for `review` or `update`. Validators, `prettier`, `rumdl` and the delegates are not pre-approved in `allowed-tools`, so the user is prompted for them. Tell the user which phase and which delegate you are on.
+Orchestrate one skill from start to finish. The mode is the first argument: `create`, `review` or `update`; ask when it is missing or is none of the three. `${path}` is the skill directory (for `create`, where it will live); ask when it is missing for `review` or `update`. Validators, `prettier`, `rumdl`, `/skill-forge:consult-reference` and the delegates are not pre-approved in `allowed-tools`, so the user is prompted for them. Tell the user which phase and which delegate you are on.
 
 ## Precedence
 

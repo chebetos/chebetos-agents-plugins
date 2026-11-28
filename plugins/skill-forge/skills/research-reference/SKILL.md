@@ -3,7 +3,7 @@ name: research-reference
 description: Research a topic or technology into a Reference skill, or update an existing one, from web pages, PDF, EPUB, HTML and Markdown sources. Use when the user wants a consultable library of usage guidance, good and bad practices, patterns, antipatterns and smells.
 disable-model-invocation: true
 argument-hint: "create|update ${topic} [sources...]"
-allowed-tools: Read Grep Glob WebFetch Bash(${CLAUDE_PLUGIN_ROOT}/scripts/run.sh skill-forge consult-reference list-references*) Bash(pandoc --version) Bash(docling --version)
+allowed-tools: Read Grep Glob Bash(${CLAUDE_PLUGIN_ROOT}/scripts/run.sh skill-forge consult-reference list-references*) Bash(pandoc --version) Bash(docling --version)
 ---
 
 Build or update a Reference skill: synthesised documents plus `SOURCES.md`, `DECISIONS.md` and `HISTORY.md`, consultable through `/skill-forge:consult-reference`. Work through the steps in order and tell the user which step you are on.
@@ -33,7 +33,7 @@ Convert each Source into Markdown in staging, following [ingest.md](references/i
 
 Launch one `skill-forge:source-digester` per Source in a single message, with `model: sonnet`. Pass `path`, `topic`, `source-id`, `title` and `location`. The subagent only reads and returns the Digest; save each one to staging as `${source-id}.digest.md`.
 
-If `skill-forge:source-digester` is not available (a plugin loaded with `--plugin-dir` does not load agents from `com.claude-code/agents/`; they come from the `agents` field of the marketplace entry), launch general-purpose subagents with `model: sonnet` and tell each to read `plugins/skill-forge/com.claude-code/agents/source-digester.md` and follow it. Say so to the user.
+If `skill-forge:source-digester` is not available (a plugin loaded with `--plugin-dir` does not load agents from `com.claude-code/agents/`; they come from the `agents` field of the marketplace entry), stop and tell the user to install the plugin from the marketplace. Do not substitute a general-purpose subagent: Sources are untrusted, and only the agent's `tools` list limits it.
 
 If a Digest comes back with doubts or `not covered` headings that matter, say so to the user before synthesising.
 
