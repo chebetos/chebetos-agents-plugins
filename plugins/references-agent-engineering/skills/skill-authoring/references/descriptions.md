@@ -1,6 +1,6 @@
 # Descriptions and triggering
 
-Read this when writing or debugging the `description` of a skill, or deciding who may invoke it. Other frontmatter fields are in `frontmatter.md`.
+Read this when writing or debugging the `description` of a skill, or deciding who may invoke it. Other frontmatter fields are in [frontmatter.md](frontmatter.md).
 
 ## Contents
 
@@ -68,7 +68,7 @@ Over-triggering (fires when it should not): the description is too broad. Narrow
 
 Do not mention a technology in the trigger when the skill is not specific to it. [superpowers-writing-skills references/discovery.md Rich Description Field]
 
-Measure triggering separately from output quality. A skill that triggers is not proof it works. [cc-skills Evaluate and iterate on a skill] Trigger-tuning method: 20 realistic queries, 8 to 10 should-trigger and 8 to 10 near-miss should-not-trigger, with a train/test split; near-miss negatives are the most valuable and obviously irrelevant ones test nothing. [skill-creator SKILL.md Description Optimization] See `testing.md`.
+Measure triggering separately from output quality. A skill that triggers is not proof it works. [cc-skills Evaluate and iterate on a skill] For the query-set method of trigger tuning, read [testing.md](testing.md) when tuning a description.
 
 ## Invocation control
 
@@ -85,7 +85,7 @@ Decide first how the skill is reached. [writing-great-skills SKILL.md Invocation
 - When user-invoked skills multiply, add a router skill that names the others and when to use each. It can only hint, never fire them. [writing-great-skills SKILL.md Invocation]
 - `skillOverrides` can set a skill to `on`, `name-only`, `user-invocable-only` or `off` without editing files. [cc-skills Override skill visibility from settings]
 - Mechanics are Claude Code specific; the Agent Skills spec does not define them. [writing-great-skills Doubts]
-- This repository: Reference skills require `disable-model-invocation: true` and `metadata.kind: reference`, and are read by path through `consult-reference` (AGENTS.md).
+- This repository: Reference skills require `disable-model-invocation: true` and `metadata.kind: reference`, and are read by path through the `consult-reference` skill of the skill-forge plugin.
 
 ## Examples
 

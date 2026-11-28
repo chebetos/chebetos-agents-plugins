@@ -1,6 +1,6 @@
 # Structure of a skill
 
-Read this when laying out a skill directory, deciding what goes in `SKILL.md` versus `references/`, or adding scripts. Frontmatter fields are in `frontmatter.md`.
+Read this when laying out a skill directory, deciding what goes in `SKILL.md` versus `references/`, or adding scripts. Frontmatter fields are in [frontmatter.md](frontmatter.md).
 
 ## Contents
 

@@ -10,6 +10,7 @@ Read this when reviewing a skill or after a skill misbehaves. Each entry: the pr
 - Behaviour smells
 - Permissions and safety
 - Testing smells
+- Vendor-sourced advice to discount
 
 ## Description problems
 

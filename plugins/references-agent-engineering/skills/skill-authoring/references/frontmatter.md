@@ -1,6 +1,6 @@
 # Frontmatter
 
-Read this when choosing frontmatter fields, name, or tool permissions for a skill. Wording of `description` is in `descriptions.md`.
+Read this when choosing frontmatter fields, name, or tool permissions for a skill. Wording of `description` is covered by the Descriptions entry of the `SKILL.md` index.
 
 ## Contents
 

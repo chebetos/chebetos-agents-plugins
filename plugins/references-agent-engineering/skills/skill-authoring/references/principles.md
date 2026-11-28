@@ -1,6 +1,6 @@
 # Principles for writing skills
 
-Read this first when deciding what a skill should contain and how its prose should sound. Layout is in `structure.md`, wording of the listing entry in `descriptions.md`.
+Read this first when deciding what a skill should contain and how its prose should sound. Layout is in [structure.md](structure.md), wording of the listing entry in [descriptions.md](descriptions.md).
 
 ## Contents
 
@@ -30,7 +30,7 @@ Match how tightly you specify to how fragile the task is. [anthropic-best-practi
 | Medium  | A preferred pattern exists, some variation is fine | Pseudocode or a parameterized script |
 | Low     | The operation is fragile or order matters          | One exact script, no extra flags     |
 
-Opinion: when unsure, start at high freedom and tighten only where a test shows drift. The matching test is in `testing.md`.
+Opinion: when unsure, start at high freedom and tighten only where a test shows drift. The matching test is in [testing.md](testing.md).
 
 Provide a default tool with an escape hatch instead of a menu ("use pypdf; for scanned pages use OCR"). [anthropic-best-practices Avoid offering too many options]
 
@@ -74,23 +74,8 @@ Decision D8: prefer a positive instruction with its reason; keep a prohibition o
 
 Three passes, from writing-great-skills: one source of truth per meaning, a relevance check per line, a no-op hunt per sentence (an instruction the model already follows). Delete a failing sentence whole instead of trimming words. [writing-great-skills SKILL.md Pruning] Settle a no-op dispute by running the skill. [writing-great-skills GLOSSARY No-Op]
 
-Two failure modes to watch: sediment (stale layers nobody dares remove, added because it feels safe) and sprawl (too long even if every line is live; cure by disclosure, see `structure.md`). [writing-great-skills GLOSSARY Sediment; Sprawl]
+Two failure modes to watch: sediment (stale layers nobody dares remove, added because it feels safe) and sprawl (too long even if every line is live; cure by disclosure, see [structure.md](structure.md)). [writing-great-skills GLOSSARY Sediment; Sprawl]
 
 A leading word is a short, pretrained term used consistently in body and description in place of a restated phrase. Prefer words the agent already knows over invented ones, which cost definition tokens. [writing-great-skills GLOSSARY Leading Word] (Asserted, not demonstrated.)
 
-## Lessons from a doc-to-skill generator
-
-Skill Seekers scrapes docs, categorizes them into topics, has an AI write `SKILL.md`, then packages for many agent targets. [skill-seekers How it works] It is a vendor README, not an authoring standard; treat it as a tool description. [skill-seekers Coverage]
-
-Useful, as practices to borrow:
-
-- Check for `llms.txt` before scraping documentation. [skill-seekers Documentation scraping]
-- Split the output into a short `SKILL.md` plus reference files, not one blob. [skill-seekers What you get]
-- Offer an optional search index so the agent finds `file#anchor` before reading a large file, built from the standard library only. [skill-seekers Search index inside the skill]
-- Gate on a numeric quality threshold; keep readability metrics informational. [skill-seekers Quality, sync & scale]
-- Re-scrape on source change so a generated skill does not go stale. [skill-seekers Quality, sync & scale]
-- Prefer token-lean defaults; full issue history is no longer bundled by default. [skill-seekers New in v3.9.0]
-
-Rejected: the claim that 500+ line `SKILL.md` files signal real quality. Length is not quality and contradicts progressive disclosure. [skill-seekers Why it matters] The speed claims ("99% faster") are unsupported marketing. [skill-seekers Why it matters]
-
-The lesson for generated skills: a generator that dumps scraped text produces sprawl; a human or agent pass must prune, add triggers and test it like any other skill. See `antipatterns.md` for the smells to check.
+For lessons from tools that generate skills from scraped documentation, read [generators.md](generators.md) when generating a skill that way or judging such a tool.
