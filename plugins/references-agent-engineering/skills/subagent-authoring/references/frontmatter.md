@@ -2,7 +2,18 @@
 
 Purpose: every Claude Code subagent field, which ones a plugin subagent ignores, how to choose `model`, `color` and tools, and how a plugin ships agents.
 
-Claude Code moves fast and the docs tie many fields to specific versions (roughly v2.1.197 to v2.1.319 in the Source). Check `claude --version` against the docs before relying on a recent field [cc-subagents Frontmatter reference].
+Claude Code moves fast and the docs tie many fields to specific versions (a snapshot: roughly v2.1.197 to v2.1.319 in the Source). Check `claude --version` against the docs before relying on a recent field [cc-subagents Frontmatter reference].
+
+## Contents
+
+- Required and house-required fields
+- All fields
+- Plugin subagents ignore three fields
+- Tools versus disallowedTools
+- Model
+- Color
+- Description
+- Shipping agents in a plugin
 
 ## Required and house-required fields
 

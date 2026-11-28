@@ -16,7 +16,7 @@ Purpose: a checklist for reviewing a subagent definition or its orchestration, w
 | Generic name such as `helper`                               | Name the job                                                                                   | [plugin-dev-agent-development SKILL.md Frontmatter Fields > name]   |
 | One agent with several jobs                                 | Split into focused agents                                                                      | [cc-subagents Example subagents, Best practices]                    |
 | Unused tool access                                          | Grant only what the job needs                                                                  | [cc-subagents Example subagents, Best practices]                    |
-| `model` left unset                                          | Choose `haiku`, `sonnet` or `opus` on purpose (Decision D6)                                    | [superpowers-subagents subagent-driven-development/Model Selection] |
+| `model` left unset                                          | Choose `haiku`, `sonnet` or `opus` on purpose (house rule, see the frontmatter document)                                    | [superpowers-subagents subagent-driven-development/Model Selection] |
 | `magenta` as a color                                        | Use one of the eight valid colors                                                              | [cc-subagents Frontmatter reference]                                |
 | Same color for every agent in a plugin                      | Distinct colors per agent kind (opinion)                                                       | [plugin-dev-agent-development SKILL.md Frontmatter Fields > color]  |
 

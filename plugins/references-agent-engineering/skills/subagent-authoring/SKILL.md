@@ -12,7 +12,10 @@ Covers when a subagent is the right tool, its frontmatter and tool limits for Cl
 
 - [Design](references/design.md): load when deciding between a subagent and a skill, or writing a system prompt and its contracts.
 - [Frontmatter](references/frontmatter.md): load when setting fields, tools, model or color, or shipping agents in a plugin.
-- [Orchestration](references/orchestration.md): load when dispatching several agents, passing context, or handling their reports.
+- [Orchestration](references/orchestration.md): load when dispatching several agents, passing context, or collecting results.
+- [Fix loops](references/fix-loops.md): load when running an implement, review and fix loop with status reports, a round cap or a ledger.
 - [Antipatterns](references/antipatterns.md): load when reviewing a subagent or its delegation for known problems.
 
-Also: [SOURCES.md](SOURCES.md), [DECISIONS.md](DECISIONS.md), [HISTORY.md](HISTORY.md).
+- [DECISIONS.md](DECISIONS.md): load before answering; it overrides what the Sources say.
+- [SOURCES.md](SOURCES.md): load to check where a claim came from.
+- [HISTORY.md](HISTORY.md): load to see what changed and when.
