@@ -1,0 +1,16 @@
+# Changelog
+
+## [0.2.0](https://github.com/chebetos/chebetos-agents-plugins/compare/hello-v0.1.0...hello-v0.2.0) (2026-11-28)
+
+
+### Features
+
+* **hello:** add greet script, runtime init skill and hook ([d063c0d](https://github.com/chebetos/chebetos-agents-plugins/commit/d063c0df23c02b7030e7436894174c376320180c))
+* **hello:** add hello example plugin and marketplace catalog ([a0287c2](https://github.com/chebetos/chebetos-agents-plugins/commit/a0287c22e2daa011090a2848a844438b4106a791))
+
+
+### Bug Fixes
+
+* describe hello and init in third person and declare hello's arguments ([b7f508f](https://github.com/chebetos/chebetos-agents-plugins/commit/b7f508f834f52bd7dd61c10f799d7a297881dd1a))
+* inline the runtime hook in the marketplace entry ([3a403e5](https://github.com/chebetos/chebetos-agents-plugins/commit/3a403e56d3becc1e6d46e5394d68f08d16b1947d))
+* pre-approve only init.sh --detect and use $ARGUMENTS in the init skill ([9e94c9c](https://github.com/chebetos/chebetos-agents-plugins/commit/9e94c9c0246748a43466a3507ee681fbbeb85b9f))
