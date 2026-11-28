@@ -1,5 +1,5 @@
 {
   "plugins/hello": "0.1.0",
-  "plugins/skill-forge": "0.1.0",
+  "plugins/skill-forge": "0.2.0",
   "plugins/references-agent-engineering": "0.1.0"
 }
