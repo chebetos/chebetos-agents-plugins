@@ -9,6 +9,7 @@ skills and subagents can consult. See [`CONTEXT.md`](../../CONTEXT.md) for the v
 Skeleton. Available so far:
 
 - `consult-reference`: finds the installed Reference skills and answers from them, with usage examples for implementers, verifiers and subagents.
+- `author-skill`: orchestrates `create`, `review` and `update` of a skill, delegating each phase to skill-creator, plugin-dev, superpowers or `writing-great-skills` and falling back to the Reference skills when one is missing.
 - `research-reference`: creates or updates a Reference skill from Sources; it uses the `source-digester` subagent, which only reads.
 
 ## Setup
