@@ -1,6 +1,6 @@
 ---
 name: init
-description: Install the runtime that this plugin's scripts need (source, js or native). Use after installing or updating the plugin, or when a script reports that the runtime is missing.
+description: Installs the runtime that this plugin's scripts need (source, js or native). Use after installing or updating the plugin, or when a script reports that the runtime is missing.
 disable-model-invocation: true
 argument-hint: "[source|js|native]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/init.sh --detect)
