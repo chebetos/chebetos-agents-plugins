@@ -33,6 +33,8 @@ Convert each Source into Markdown in staging, following [ingest.md](references/i
 
 Launch one `skill-forge:source-digester` per Source in a single message, with `model: sonnet`. Pass `path`, `topic`, `source-id`, `title` and `location`. The subagent only reads and returns the Digest; save each one to staging as `${source-id}.digest.md`.
 
+If `skill-forge:source-digester` is not available (a plugin loaded with `--plugin-dir` does not load agents from `com.claude-code/agents/`; they come from the `agents` field of the marketplace entry), launch general-purpose subagents with `model: sonnet` and tell each to read `plugins/skill-forge/com.claude-code/agents/source-digester.md` and follow it. Say so to the user.
+
 If a Digest comes back with doubts or `not covered` headings that matter, say so to the user before synthesising.
 
 ## 5. Learn from similar work
