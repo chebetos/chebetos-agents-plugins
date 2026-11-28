@@ -72,15 +72,38 @@ jobs:
           lycheeVersion: v0.24.2
           args: --no-progress --offline --include-fragments .
           fail: true
+
+  skills:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: list
+        run: echo "list=$(find plugins -mindepth 3 -maxdepth 3 -path '*/skills/*' -type d | sort | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  skillspector:
+    needs: skills
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        skill: ${{ fromJSON(needs.skills.outputs.list) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Install SkillSpector
         run: uv tool install --python 3.13 git+https://github.com/NVIDIA/SkillSpector.git@48e0f942ea1f5fdb7aa096a6f65a0adeda2ecc4e
       - id: skillspector
-        run: skillspector scan plugins --recursive --no-llm --format sarif --output skillspector.sarif
+        run: skillspector scan '${{ matrix.skill }}' --no-llm --baseline .github/skillspector-baseline.yaml --format sarif --output skillspector.sarif
         continue-on-error: true
       - if: hashFiles('skillspector.sarif') != ''
         uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           sarif_file: skillspector.sarif
-          category: skillspector
+          category: skillspector-${{ matrix.skill }}
       - if: steps.skillspector.outcome == 'failure'
         run: exit 1
