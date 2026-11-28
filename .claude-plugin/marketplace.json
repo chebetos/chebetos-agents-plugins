@@ -68,7 +68,7 @@
       "name": "references-agent-engineering",
       "source": "./plugins/references-agent-engineering",
       "description": "Reference skills on authoring skills, subagents and plugins, for other skills and subagents to consult.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "skill-authoring"
     },
     {
