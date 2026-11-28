@@ -1,6 +1,6 @@
 ---
 name: author-skill
-description: Orchestrates creating, reviewing and updating a skill, delegating each phase to the best available guide. Use when the user wants to write a new skill, review an existing one, or change one while keeping it lean, indexed and tested.
+description: Creates, reviews and updates skills. Use when the user wants to write a new skill, review an existing one, or change one while keeping it lean, indexed and tested.
 disable-model-invocation: true
 argument-hint: "create|review|update ${path}"
 allowed-tools: Read Grep Glob

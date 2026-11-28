@@ -1,6 +1,6 @@
 ---
 name: research-reference
-description: Research a topic or technology into a Reference skill, or update an existing one, from web pages, PDF, EPUB, HTML and Markdown sources. Use when the user wants a consultable library of usage guidance, good and bad practices, patterns, antipatterns and smells.
+description: Researches a topic or technology into a Reference skill, or update an existing one, from web pages, PDF, EPUB, HTML and Markdown sources. Use when the user wants a consultable library of usage guidance, good and bad practices, patterns, antipatterns and smells.
 disable-model-invocation: true
 argument-hint: "create|update ${topic} [sources...]"
 allowed-tools: Read Grep Glob Bash(${CLAUDE_PLUGIN_ROOT}/scripts/run.sh skill-forge consult-reference list-references*) Bash(pandoc --version) Bash(docling --version)
@@ -58,8 +58,10 @@ Write the documents following [format.md](references/format.md). Read it before 
 
 1. Run `pnpm validate` in the repo and fix what it reports; documents above 300 lines get split, not trimmed.
 2. Format the Markdown with `prettier --write` and `rumdl fmt`, then check it.
-3. Show the user what changed: documents added or updated, Sources used and ignored, Decisions recorded.
-4. Propose the commit `feat(references-${domain}): ${what changed}`. Do not push.
+3. Ask three retrieval questions through `/skill-forge:consult-reference`, one per main document, and check that each reaches the right file first. Write the questions and the result in `HISTORY.md` (D3).
+4. Have a reader other than you review it: launch `skill-forge:skill-auditor` with `model: sonnet`, `kind: reference` and the path of `author-skill/references/review.md` as the checklist; it judges cohesion and coupling, which `pnpm validate` cannot. If it is not loaded, say so and review those two points yourself.
+5. Show the user what changed: documents added or updated, Sources used and ignored, Decisions recorded, and the findings.
+6. Propose the commit `feat(references-${domain}): ${what changed}`. Do not push.
 
 ## Limits
 
