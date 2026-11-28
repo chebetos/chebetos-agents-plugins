@@ -13,7 +13,7 @@ The standard `mcp.json`, Claude Code's `.mcp.json`, transports, authentication, 
 
 - For what this repo ships, use the standard form. List the Claude Code differences when you document a plugin (rule from decision D6).
 - Claude Code's docs: `.mcp.json` loads first, then declared `mcpServers`; a later server with the same name replaces an earlier one [cc-plugins-reference mcpServers].
-- Not verified in this run: whether Claude Code loads a root `mcp.json` (standard name) as it does `.mcp.json`. Test with `claude --plugin-dev ./plugins/x` and `/mcp`, and with `claude plugin details`, before promising it. When a plugin has its own manifest, entry-level `mcpServers` do not apply [cc-plugins-reference How entry fields combine], so do not use the marketplace entry to deliver MCP servers without testing.
+- Not verified in this run: whether Claude Code loads a root `mcp.json` (standard name) as it does `.mcp.json`. Test with `claude --plugin-dir ./plugins/x` and `/mcp`, and with `claude plugin details`, before promising it. When a plugin has its own manifest, entry-level `mcpServers` do not apply [cc-plugins-reference How entry fields combine], so do not use the marketplace entry to deliver MCP servers without testing.
 - Tool names follow `mcp__plugin_${plugin}_${server}__${tool}`; the server is shown as `plugin:${plugin}:${server}`. Use the full name in matchers, permission rules and `allowed-tools` [szewczyk-plugin-creator components How to add an MCP server, rules Name a plugin's MCP tools in full]. plugin-dev's own naming example is inconsistent [plugin-dev-mcp-integration Doubts].
 
 ## Standard `mcp.json`

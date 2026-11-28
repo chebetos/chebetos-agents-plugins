@@ -18,7 +18,7 @@ Preferences that resolve conflicts between Sources, with Reference skills or wit
 - Decided by: user
 - Conflict: C6. With `--no-llm` SkillSpector keeps file contents local but still sends declared dependency names and versions to api.osv.dev [tool-skillspector Trust model and data egress].
 - Options: Accept and record; CI only; do not use it.
-- Chosen: Accept and record. Keep `--no-llm` in CI and local runs; never define OPENAI_API_KEY in that environment; the skill-auditor warns before running it.
+- Chosen: Accept and record. Keep `--no-llm` in CI and local runs; never define OPENAI_API_KEY in that environment; `check-runner` asks before running it.
 - Why: Only names and versions leave the machine, never content.
 - Scope: plugin-authoring
 

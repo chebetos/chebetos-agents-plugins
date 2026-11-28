@@ -13,7 +13,7 @@ Two documents describe a plugin, and they disagree on where the manifest lives.
 | Unknown manifest key | reported and ignored [agent-plugins-spec 5.2]                             | stripped at top level; fatal inside strict objects [cc-plugins-reference Unrecognized fields]                       |
 | Field style          | closed set, lowercase                                                     | superset with camelCase (`displayName`, `userConfig`) [cc-plugins-reference Fields]                                 |
 
-Rule for this repo: follow the standard layout (root `plugin.json`), and treat the Claude Code layout as a labelled variant. When sources conflict, the standard wins [AGENTS.md]; plugin-dev and JanSzewczyk call a root `plugin.json` a mistake, which holds only for the Claude Code layout [plugin-dev-plugin-structure Directory Structure; szewczyk-plugin-creator rules]. Verified with `claude --plugin-dev ./plugins/x`: a root `plugin.json` loads the skills. Hooks and subagents do not come from the standard layout; they reach Claude Code through the marketplace entry (see "Where each component lives").
+Rule for this repo: follow the standard layout (root `plugin.json`), and treat the Claude Code layout as a labelled variant. When sources conflict, the standard wins [AGENTS.md]; plugin-dev and JanSzewczyk call a root `plugin.json` a mistake, which holds only for the Claude Code layout [plugin-dev-plugin-structure Directory Structure; szewczyk-plugin-creator rules]. Verified with `claude --plugin-dir ./plugins/x`: a root `plugin.json` loads the skills. Hooks and subagents do not come from the standard layout; they reach Claude Code through the marketplace entry (see "Where each component lives").
 
 ## The standard manifest
 
@@ -50,7 +50,7 @@ Rule for this repo: follow the standard layout (root `plugin.json`), and treat t
 
 - Only immediate child directories of `skills/` that hold a regular-file `SKILL.md` count as skills; deeper nesting is silently ignored [agent-plugins-spec 7.1].
 - Client-specific files live in a top-level directory named exactly like a reverse-domain namespace you control, for example `com.claude-code/` [agent-plugins-spec 8, 8.1, 8.2].
-- Verified with `claude --plugin-dev ./plugins/x`: subagents in `com.claude-code/agents` load only through the `agents` field of the marketplace entry; marketplace hooks load only as an inline object. A hooks path or array in the entry passes `validate` and never runs [szewczyk-marketplace-creator create.md How to add a plugin entry]. Details in [marketplace.md](marketplace.md): read it when you edit an entry.
+- Verified with `claude --plugin-dir ./plugins/x`: subagents in `com.claude-code/agents` load only through the `agents` field of the marketplace entry; marketplace hooks load only as an inline object. A hooks path or array in the entry passes `validate` and never runs [szewczyk-marketplace-creator create.md How to add a plugin entry]. Details in [marketplace.md](marketplace.md): read it when you edit an entry.
 - Claude Code native only: `commands/`, `output-styles/`, `monitors/`, `.lsp.json`, `bin/` [cc-plugins-reference Standard layout]. Prefer `skills/` over `commands/` for new work (a recommendation without stated rationale) [cc-plugins-reference Standard layout].
 - Component directories never go inside `.claude-plugin/`; only the manifest does [cc-plugins-reference Manifest file].
 - Instructions meant for Claude's context belong in a skill, not in a plugin-root `CLAUDE.md` [cc-plugins-reference Standard layout].
@@ -108,7 +108,7 @@ The two worlds use different names for the same idea.
 ```bash
 pnpm validate
 claude plugin validate ./plugins/<name>
-claude --plugin-dev ./plugins/<name>
+claude --plugin-dir ./plugins/<name>
 ```
 
 `claude plugin validate` warns on a non-kebab-case name and on a missing `version`, `description` or `author`; add `--strict` in CI to turn warnings into failures [cc-plugins-reference Validate the manifest]. It accepts this repo's layout. Several manifest features are version-gated in Claude Code (`engines` v2.1.323+, `network` v2.1.328+, path checks v2.1.283+) [cc-plugins-reference Fields, Validate the manifest].
