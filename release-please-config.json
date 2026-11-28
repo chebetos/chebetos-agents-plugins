@@ -26,6 +26,18 @@
           "jsonpath": "$.plugins[?(@.name=='skill-forge')].version"
         }
       ]
+    },
+    "plugins/references-agent-engineering": {
+      "release-type": "simple",
+      "component": "references-agent-engineering",
+      "extra-files": [
+        { "type": "json", "path": "plugin.json", "jsonpath": "$.version" },
+        {
+          "type": "json",
+          "path": "/.claude-plugin/marketplace.json",
+          "jsonpath": "$.plugins[?(@.name=='references-agent-engineering')].version"
+        }
+      ]
     }
   }
 }

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "references-agent-engineering",
+  "version": "0.1.0",
+  "description": "Reference skills on authoring skills, subagents and plugins, for other skills and subagents to consult.",
+  "author": { "name": "chebetos", "url": "https://github.com/chebetos" },
+  "homepage": "https://github.com/chebetos/chebetos-agents-plugins/tree/main/plugins/references-agent-engineering",
+  "repository": "https://github.com/chebetos/chebetos-agents-plugins",
+  "license": "Apache-2.0",
+  "keywords": ["skills", "subagents", "plugins", "reference-library"]
+}
