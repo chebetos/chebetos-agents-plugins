@@ -34,6 +34,7 @@
       "category": "skill-authoring",
       "agents": [
         "./com.claude-code/agents/check-runner.md",
+        "./com.claude-code/agents/skill-auditor.md",
         "./com.claude-code/agents/source-digester.md"
       ],
       "hooks": {

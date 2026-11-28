@@ -12,7 +12,7 @@ One delegate per phase. Load it on entering the phase, say so to the user, then 
 | Evals and description tuning                     | `skill-creator:skill-creator`                                 | Skill tool                  | Anything that edits files outside `${path}` without asking                                   |
 | Review                                           | `skill-forge:skill-auditor`, else `plugin-dev:skill-reviewer` | Agent tool, `model: sonnet` | Example blocks in descriptions (D5, `subagent-authoring`); quoted triggers (D4)              |
 
-Use `skill-forge:skill-auditor` when the Agent tool lists it; otherwise use `plugin-dev:skill-reviewer`. When the agent is not loaded (a plugin loaded with `--plugin-dir` does not load agents from `com.claude-code/agents/`), launch a general-purpose agent with `model: sonnet` and tell it to read the agent file and follow it. Say so to the user.
+Use `skill-forge:skill-auditor` when the Agent tool lists it; otherwise use `plugin-dev:skill-reviewer`. When the auditor is not loaded (a plugin loaded with `--plugin-dir` does not load agents from `com.claude-code/agents/`), launch a general-purpose agent with `model: sonnet` and tell it to read `plugins/skill-forge/com.claude-code/agents/skill-auditor.md`, follow it and not write anything. Say so to the user. The auditor is read-only and runs no commands; the checks come from `skill-forge:check-runner` (see [review.md](review.md)).
 
 ## Find `writing-great-skills`
 

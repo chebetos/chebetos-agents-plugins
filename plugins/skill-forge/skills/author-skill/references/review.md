@@ -19,9 +19,10 @@ Check each item against the files, not against memory.
 
 ## How
 
-1. Run the deterministic checks first: `pnpm validate`, `pnpm lint:agents`. Run only local tools at the versions pinned in the `plugin-authoring` toolchain document and in `ci.yml`; warn about the ones that are missing, never install or run them unpinned. Run SkillSpector only with `--no-llm`, and skill-check only with `--no-security-scan --no-installs`; ask before any scan that sends content out.
+1. Run the deterministic checks first. Launch `skill-forge:check-runner` (`model: haiku`) with the skill path; it runs `pnpm validate`, `pnpm lint:agents` and the other pinned local tools from a closed list, and returns each output. Tools that are not installed are reported, never installed. SkillSpector runs only with `--no-llm`, and skill-check only with `--no-security-scan --no-installs`; ask before any scan that sends content out.
+   - If `check-runner` is not loaded (a plugin loaded with `--plugin-dir` does not load agents, nor the hook that guards its Bash), run the commands yourself so the user is prompted for each. Do not use a general-purpose agent for this: nothing would limit its commands.
 2. Run the shared closing checks below.
-3. Launch the reviewer in [delegates.md](delegates.md) with `model: sonnet`, giving it the path and the checklist above. It reads and returns findings; you write nothing.
+3. Launch the reviewer in [delegates.md](delegates.md) with `model: sonnet`, giving it the path, the path of this file as the checklist, and the `check-runner` output. It reads and returns findings; you write nothing.
 4. Merge its findings with yours and drop duplicates.
 
 ## Findings format
