@@ -3,7 +3,7 @@ name: init
 description: Install the runtime that this plugin's scripts need (source, js or native). Use after installing or updating the plugin, or when a script reports that the runtime is missing.
 disable-model-invocation: true
 argument-hint: "[source|js|native]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/init.sh *)
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/init.sh --detect)
 ---
 
 Install the plugin runtime with `${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/init.sh`.
@@ -16,7 +16,7 @@ Install the plugin runtime with `${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/init.
 
 ## Steps
 
-1. If the user passed a mode (`${ARGUMENTS}`), run `init.sh ${ARGUMENTS}` and report the result.
+1. If the user passed a mode (`$ARGUMENTS`), run `init.sh $ARGUMENTS` and report the result.
 2. Otherwise run `init.sh --detect` and read the JSON.
    - Recommend `native` when `has_native_scripts` is true and `os` and `arch` are not `unsupported`.
    - Else recommend `js` when `node` or `bun` is set.
