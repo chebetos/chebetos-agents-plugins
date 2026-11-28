@@ -21,3 +21,8 @@ Three questions answered through the consult-reference flow by a read-only agent
 
 - Documents: corrected `--plugin-dev` to `--plugin-dir`; D2 now names `check-runner`; added Contents lists; removed citations to private files; aligned the `initialPrompt` statement with the Claude Code docs.
 - Notes: fixes from the first audit; no Source changed.
+
+## 2026-11-28: first CI run
+
+- Documents: toolchain.md notes that `--baseline` and `--recursive` exclude each other; DECISIONS.md adds D9.
+- Notes: the SkillSpector findings on this library are false positives in text that quotes antipatterns; no Source changed.

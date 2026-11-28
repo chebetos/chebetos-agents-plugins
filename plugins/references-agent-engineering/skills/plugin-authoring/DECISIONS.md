@@ -22,6 +22,16 @@ Preferences that resolve conflicts between Sources, with Reference skills or wit
 - Why: Only names and versions leave the machine, never content.
 - Scope: plugin-authoring
 
+## D9: SkillSpector scans one skill at a time, with a baseline outside the skills
+
+- Date: 2026-11-28
+- Decided by: user
+- Conflict: First CI run. `--recursive` over `plugins/` scanned it as one skill (score above 50, exit 1), and `--baseline` is rejected together with `--recursive` [tool-skillspector Recursive Collection Scanning; local run].
+- Options: Scan each skill separately with a glob baseline; Raise the threshold; Drop SkillSpector from CI.
+- Chosen: One scan per skill (a matrix in CI) with `--baseline .github/skillspector-baseline.yaml`, glob rules with a required `reason`, kept outside the skills because a baseline inside the scanned skill is ignored.
+- Why: The only findings above the threshold were in this library's own text, which quotes antipatterns such as `curl | bash`. Suppress them by rule and path, so new findings still fail the job.
+- Scope: plugin-authoring
+
 ## D6: Platform docs and specs win over house conventions
 
 - Date: 2026-11-28

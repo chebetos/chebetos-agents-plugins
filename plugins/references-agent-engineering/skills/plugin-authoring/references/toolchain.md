@@ -82,6 +82,7 @@ pnpx skill-check@<version> check --no-security-scan --no-installs .
 - Decision D2 (made by the user): accept the OSV lookup. Keep `--no-llm` in CI and local runs; never define `OPENAI_API_KEY` in that environment; `check-runner` asks before running it. Only names and versions leave the machine, never content. Revisit for a private repository, where even dependency names may be sensitive.
 - Install from a Git commit, not from PyPI (no PyPI path is documented), on Python 3.12 or 3.13 for prebuilt YARA wheels [tool-skillspector Installation].
 - Exit code 0 covers score 50 or lower, so CAUTION passes. In CI consider `--fail-on-incomplete`; `--recursive` stops at 32 skills unless `--max-skills` is raised [tool-skillspector Exit codes, Recursive Collection Scanning].
+- `--baseline` is rejected with `--recursive`: scan each skill on its own, with the baseline stored outside the skill (decision D9). Scanning a directory that is not a skill collection reads it as one skill and adds up the risk.
 - A `SAFE` score is not proof; read `metadata.llm_requested` and related fields so a static-only score is not read as a full scan [tool-skillspector Machine-readable output].
 
 ```bash
