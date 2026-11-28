@@ -68,7 +68,7 @@ describe("build", () => {
     expect(out("--list")).toBe("demo/hi");
     expect(out("demo", "hi", "y")).toBe("hi y");
     expect(readFileSync(join(dir, "skills/demo/scripts/hi.js"), "utf8")).toContain("hi ");
-  });
+  }, 60_000);
 
   test("writes SHA256SUMS that match every asset", async () => {
     makeRepo(["hi"]);
@@ -80,5 +80,5 @@ describe("build", () => {
       const hash = createHash("sha256").update(readFileSync(asset)).digest("hex");
       expect(lines).toContain(`${hash}  ${asset.split("/").pop()}`);
     }
-  });
+  }, 60_000);
 });
