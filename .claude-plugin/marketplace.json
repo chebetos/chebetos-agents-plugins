@@ -33,6 +33,7 @@
       "version": "0.1.0",
       "category": "skill-authoring",
       "agents": [
+        "./com.claude-code/agents/check-runner.md",
         "./com.claude-code/agents/source-digester.md"
       ],
       "hooks": {
@@ -42,6 +43,20 @@
               {
                 "type": "command",
                 "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/run.sh\" --check"
+              }
+            ]
+          }
+        ],
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3",
+                "args": [
+                  "${CLAUDE_PLUGIN_ROOT}/com.claude-code/hooks/check-runner-guard.py"
+                ]
               }
             ]
           }
