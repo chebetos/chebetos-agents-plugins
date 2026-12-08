@@ -76,6 +76,7 @@ export async function build(root: string, plugin: string, options: BuildOptions 
   const assets: string[] = [];
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
+  mkdirSync(join(bundles, "skills"), { recursive: true });
 
   const native: { key: string; file: string }[] = [];
   for (const skill of listDirs(join(pluginDir, "skills"))) {
