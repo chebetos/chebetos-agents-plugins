@@ -87,12 +87,12 @@ test("treats a copy without timestamp as stale", async () => {
 test("fails naming the URL when there is no network and no copy", async () => {
   body = new Error("offline");
 
-  expect(load(VERSIONED)).rejects.toThrow(VERSIONED);
+  await expect(load(VERSIONED)).rejects.toThrow(VERSIONED);
 });
 
 test("rejects a response that is not a schema object and does not cache it", async () => {
   body = "[1]";
-  expect(load(VERSIONED)).rejects.toThrow("not a JSON object");
+  await expect(load(VERSIONED)).rejects.toThrow("not a JSON object");
   body = '{"title":"first"}';
 
   expect(await load(VERSIONED)).toEqual({ title: "first" });
