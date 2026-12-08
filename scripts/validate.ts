@@ -3,8 +3,7 @@
  * Repository validation: manifests, SKILL.md frontmatter, marketplace and
  * release-please consistency. Runs with `bun` or `pnpx tsx`.
  */
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020.js";
@@ -20,6 +19,7 @@ import {
   skillEntrypoints,
   skillNativeScripts,
 } from "./lib/plugins.ts";
+import { cachedFetchSchema } from "./lib/schema-cache.ts";
 
 export type FetchSchema = (url: string) => Promise<object>;
 
@@ -73,25 +73,6 @@ function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-function cachedFetchSchema(root: string): FetchSchema {
-  const cacheDir = join(root, ".cache", "schemas");
-  return async (url) => {
-    const file = join(cacheDir, `${createHash("sha256").update(url).digest("hex")}.json`);
-    if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8")) as object;
-    let text: string;
-    try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      text = await res.text();
-    } catch (err) {
-      throw new Error(`cannot download schema ${url} and no cached copy exists (${String(err)})`);
-    }
-    mkdirSync(cacheDir, { recursive: true });
-    writeFileSync(file, text);
-    return JSON.parse(text) as object;
-  };
-}
-
 /**
  * Validate the repository rooted at `root`.
  *
@@ -101,7 +82,7 @@ function cachedFetchSchema(root: string): FetchSchema {
  */
 export async function validate(root: string, options: ValidateOptions = {}): Promise<string[]> {
   const errors: string[] = [];
-  const fetchSchema = options.fetchSchema ?? cachedFetchSchema(root);
+  const fetchSchema = options.fetchSchema ?? cachedFetchSchema({ cacheDir: join(root, ".cache", "schemas") });
   const validators = new Map<string, ValidateFunction | Error>();
   const rel = (path: string): string => relative(root, path);
 
