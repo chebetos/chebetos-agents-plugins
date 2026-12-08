@@ -78,11 +78,15 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.releases_created == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     strategy:
       matrix:
         path: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: pnpm install --frozen-lockfile
@@ -101,8 +105,12 @@ jobs:
       matrix:
         runner: [macos-26, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: dist-*
@@ -134,13 +142,34 @@ jobs:
             )
           done
 
-  upload:
+  gate:
     needs: [release-please, build, smoke]
-    # always(): the smoke gate below decides, so a runner that never arrives does not skip the assets.
-    if: always() && needs.release-please.outputs.releases_created == 'true' && needs.build.result == 'success'
+    # !cancelled(): a smoke job without a runner ends as cancelled and must not skip this job; the script decides.
+    if: ${{ !cancelled() && needs.release-please.outputs.releases_created == 'true' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: pnpm install --frozen-lockfile
+      - name: Check the smoke jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+          bun scripts/smoke-gate.ts "$RUNNER_TEMP/jobs.json"
+
+  upload:
+    needs: [release-please, gate]
+    # Without a status function the cancelled smoke ancestor would skip this job.
+    if: ${{ !cancelled() && needs.gate.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
       contents: write
     strategy:
       matrix:
@@ -152,15 +181,6 @@ jobs:
           pattern: dist-*
           merge-multiple: true
           path: dist/
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-      - run: pnpm install --frozen-lockfile
-      - name: Check the smoke jobs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
-          bun scripts/smoke-gate.ts "$RUNNER_TEMP/jobs.json"
       - name: Upload assets to the release
         env:
           GH_TOKEN: ${{ github.token }}
