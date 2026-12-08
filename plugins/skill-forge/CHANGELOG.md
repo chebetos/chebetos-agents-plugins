@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2](https://github.com/chebetos/chebetos-agents-plugins/compare/skill-forge-v0.2.1...skill-forge-v0.2.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* reset the plugin runtime with find instead of rm ([96c63bc](https://github.com/chebetos/chebetos-agents-plugins/commit/96c63bcd8a70f3469a3e1faae603c8ec105c0e05))
+* **skill-forge:** use angle-bracket placeholders in the consult-reference examples ([3671002](https://github.com/chebetos/chebetos-agents-plugins/commit/3671002d30856a3ee71b3f62477178ba3f87d84a))
+
 ## [0.2.1](https://github.com/chebetos/chebetos-agents-plugins/compare/skill-forge-v0.2.0...skill-forge-v0.2.1) (2026-12-08)
 
 
