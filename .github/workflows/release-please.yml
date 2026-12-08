@@ -99,7 +99,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        path: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
         runner: [macos-26, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
     steps:
@@ -111,29 +110,38 @@ jobs:
           path: dist/
       - name: Smoke test
         env:
-          PLUGIN_PATH: ${{ matrix.path }}
+          PLUGIN_PATHS: ${{ join(fromJSON(needs.release-please.outputs.paths_released), ' ') }}
         run: |
-          name="$(basename "$PLUGIN_PATH")"
-          version="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$PLUGIN_PATH/plugin.json" | head -n 1)"
           case "$(uname -s)" in Darwin) os=darwin ;; *) os=linux ;; esac
           case "$(uname -m)" in arm64 | aarch64) arch=arm64 ;; *) arch=x64 ;; esac
-          cd "dist/$name"
-          shasum -a 256 -c SHA256SUMS
-          tmp="$(mktemp -d)"
-          tar -xzf "$name-$version-js.tar.gz" -C "$tmp"
-          [ -d "$tmp/skills" ] || { echo "js bundle has no skills"; exit 1; }
-          native="$name-$version-$os-$arch.tar.gz"
-          if [ -f "$native" ]; then
-            tar -xzf "$native" -C "$tmp"
-            [ "$("$tmp/bin/$name" --version)" = "$version" ]
-            "$tmp/bin/$name" --list
-          else
-            echo "no native build for $name; js bundle only"
-          fi
+          for path in $PLUGIN_PATHS; do
+            name="$(basename "$path")"
+            version="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$path/plugin.json" | head -n 1)"
+            (
+              cd "dist/$name"
+              shasum -a 256 -c SHA256SUMS
+              tmp="$(mktemp -d)"
+              tar -xzf "$name-$version-js.tar.gz" -C "$tmp"
+              [ -d "$tmp/skills" ] || { echo "js bundle has no skills"; exit 1; }
+              native="$name-$version-$os-$arch.tar.gz"
+              if [ -f "$native" ]; then
+                tar -xzf "$native" -C "$tmp"
+                [ "$("$tmp/bin/$name" --version)" = "$version" ]
+                "$tmp/bin/$name" --list
+              else
+                echo "no native build for $name; js bundle only"
+              fi
+            )
+          done
 
   upload:
-    needs: [release-please, smoke]
+    needs: [release-please, build, smoke]
+    # always(): the smoke gate below decides, so a runner that never arrives does not skip the assets.
+    if: always() && needs.release-please.outputs.releases_created == 'true' && needs.build.result == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
     strategy:
       matrix:
         path: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
@@ -144,6 +152,15 @@ jobs:
           pattern: dist-*
           merge-multiple: true
           path: dist/
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: pnpm install --frozen-lockfile
+      - name: Check the smoke jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+          bun scripts/smoke-gate.ts "$RUNNER_TEMP/jobs.json"
       - name: Upload assets to the release
         env:
           GH_TOKEN: ${{ github.token }}

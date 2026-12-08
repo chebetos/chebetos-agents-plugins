@@ -46,7 +46,7 @@ plugins/<name>/
   skills/init/, scripts/run.sh,
   com.claude-code/hooks/hooks.json  # runtime files, copied from templates/runtime/ (do not edit)
 templates/runtime/                # canonical init skill, run.sh and SessionStart hook
-scripts/                          # validate.ts, build.ts, sync-runtime.ts, filter-sarif.ts, lib/
+scripts/                          # validate.ts, build.ts, sync-runtime.ts, filter-sarif.ts, smoke-gate.ts, lib/
 tests/plugins/<name>/<skill>/     # tests of skill scripts, outside the skill so they are not installed
 release-please-config.json        # per-plugin release configuration
 .github/workflows/                # ci.yml, release-please.yml
@@ -147,5 +147,6 @@ claude plugin validate ./plugins/<name>
 - `HISTORY.md` inside a Reference skill is written by the research skill and is the exception to "do not edit by hand"; never name it `CHANGELOG.md`.
 - Pull request titles carry no `fix:`/`feat:` prefix: release-please also reads the merge commit and would list the change twice.
 - One release pull request covers every changed plugin, and the `release` workflow sets it to merge itself once the required checks of the `main-protected` ruleset pass (`check`, `agnix`, `scan`, `skills`). Without those required checks it would merge before `ci` ends. Each plugin keeps its own version, changelog, tag and release. The merge is the `auto-merge` job, apart from `release-please` so that its failure cannot skip the assets. It looks for the branch `release-please--branches--main` (change it if release pull requests become separate again) and does not pin the commit: anything pushed to that branch is merged if the checks pass.
+- The `smoke` job tests every released plugin once per runner, and `upload` asks `scripts/smoke-gate.ts` before publishing: a job that never got a runner (GitHub capacity, seen on macOS arm64) is a warning, so that platform ships untested; any other result that is not success blocks the upload. To test it afterwards, run `gh run rerun ${run-id} --failed`.
 - release-please uses the `RELEASE_PLEASE_TOKEN` secret so that its pull requests run `ci` (pull requests opened with `GITHUB_TOKEN` trigger no workflows). It is a fine-grained PAT limited to this repository, with read and write on Contents, Issues and Pull requests. It also merges the release pull request: a merge made with `GITHUB_TOKEN` would not start the run that publishes the release. It expires: renew it, or delete the secret to fall back to `GITHUB_TOKEN` and merge by hand.
 - Keep commits atomic; never commit secrets or internal/corporate URLs.
