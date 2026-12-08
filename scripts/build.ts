@@ -9,7 +9,9 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writ
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PluginManifest, parseInput } from "./build.schema.ts";
 import { listDirs, skillEntrypoints, skillNativeScripts } from "./lib/plugins.ts";
+import { check } from "./lib/schemas.ts";
 
 export interface Target {
   os: "darwin" | "linux";
@@ -65,10 +67,8 @@ function sha256(file: string): string {
  */
 export async function build(root: string, plugin: string, options: BuildOptions = {}): Promise<string[]> {
   const pluginDir = join(root, "plugins", plugin);
-  const manifest = JSON.parse(readFileSync(join(pluginDir, "plugin.json"), "utf8")) as {
-    name: string;
-    version: string;
-  };
+  const manifestFile = join(pluginDir, "plugin.json");
+  const manifest = check(PluginManifest, JSON.parse(readFileSync(manifestFile, "utf8")), manifestFile);
   const outDir = options.outDir ?? join(root, "dist", plugin);
   const targets = options.targets ?? ALL_TARGETS;
   const stage = mkdtempSync(join(tmpdir(), "build-stage-"));
@@ -155,10 +155,12 @@ if (first === "--version") {
 }
 
 if (import.meta.main) {
-  const plugin = process.argv[2];
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  if (!plugin || !readdirSync(join(root, "plugins")).includes(plugin)) {
-    console.error("usage: bun scripts/build.ts ${plugin}");
+  let plugin: string;
+  try {
+    ({ plugin } = parseInput(process.argv.slice(2), readdirSync(join(root, "plugins"))));
+  } catch (error) {
+    console.error((error as Error).message);
     process.exit(2);
   }
   for (const asset of await build(root, plugin)) console.log(asset);

@@ -20,6 +20,16 @@ import {
   skillNativeScripts,
 } from "./lib/plugins.ts";
 import { cachedFetchSchema } from "./lib/schema-cache.ts";
+import {
+  Frontmatter,
+  Marketplace,
+  ReleaseConfig,
+  ReleaseManifest,
+  agentProblems,
+  check,
+  parseInput,
+  skillProblems,
+} from "./validate.schema.ts";
 
 export type FetchSchema = (url: string) => Promise<object>;
 
@@ -29,13 +39,10 @@ export interface ValidateOptions {
   warnings?: string[];
 }
 
-const SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const FULL_SHA = /^[0-9a-f]{40}$/;
 const MAX_DOC_LINES_OK = 300;
 const MAX_DOC_LINES = 500;
-const AGENT_COLORS = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"];
 const AGENT_DIR = "com.claude-code/agents";
-const IGNORED_AGENT_FIELDS = ["hooks", "permissionMode", "mcpServers"];
 const REFERENCE_FILES = ["SOURCES.md", "DECISIONS.md", "HISTORY.md"];
 const PLUGIN_VARIABLE = /\$\{CLAUDE_PLUGIN_(?:ROOT|DATA)\}/;
 const RUNTIME_CALL_WITHOUT_DATA =
@@ -91,6 +98,32 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
   const validators = new Map<string, ValidateFunction | Error>();
   const rel = (path: string): string => relative(root, path);
 
+  function readChecked<const S extends Parameters<typeof check>[0]>(path: string, schema: S) {
+    if (!existsSync(path)) {
+      errors.push(`${rel(path)}: file not found`);
+      return undefined;
+    }
+    try {
+      return check(schema, readJson(path), rel(path));
+    } catch (error) {
+      const message = (error as Error).message;
+      errors.push(message.startsWith(rel(path)) ? message : `${rel(path)}: invalid JSON (${message})`);
+      return undefined;
+    }
+  }
+
+  function checkSchemaModules(dir: string): void {
+    for (const name of skillEntrypoints(dir)) {
+      const file = join(dir, "scripts", `${name}.ts`);
+      const schema = `./${name}.schema.ts`;
+      if (!existsSync(join(dir, "scripts", schema))) {
+        errors.push(`${rel(file)}: needs ${name}.schema.ts to validate its external data (ADR 0015)`);
+      } else if (!importsModule(readFileSync(file, "utf8"), schema)) {
+        errors.push(`${rel(file)}: must import ${schema}`);
+      }
+    }
+  }
+
   async function getValidator(url: string): Promise<ValidateFunction | Error> {
     const known = validators.get(url);
     if (known) return known;
@@ -140,7 +173,7 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     }
     let fm: Record<string, unknown>;
     try {
-      fm = (parseYaml(match[1] ?? "") ?? {}) as Record<string, unknown>;
+      fm = check(Frontmatter, parseYaml(match[1] ?? "") ?? {}, rel(path));
     } catch (err) {
       errors.push(`${rel(path)}: invalid frontmatter YAML (${String(err)})`);
       return undefined;
@@ -148,20 +181,7 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     if (RUNTIME_CALL_WITHOUT_DATA.test(text)) {
       errors.push(`${rel(path)}: run.sh and init.sh calls need --data "\${CLAUDE_PLUGIN_DATA}"`);
     }
-    const name = fm.name;
-    if (typeof name !== "string" || name.length === 0) {
-      errors.push(`${rel(path)}: frontmatter "name" is required`);
-    } else {
-      if (name.length > 64 || !SKILL_NAME.test(name)) {
-        errors.push(`${rel(path)}: name "${name}" must be 1-64 chars of a-z, 0-9 and single hyphens`);
-      }
-      if (name !== dirName) {
-        errors.push(`${rel(path)}: name "${name}" must equal its directory "${dirName}"`);
-      }
-    }
-    if (typeof fm.description !== "string" || fm.description.trim() === "") {
-      errors.push(`${rel(path)}: frontmatter "description" is required`);
-    }
+    for (const problem of skillProblems(fm, dirName)) errors.push(`${rel(path)}: ${problem}`);
     return fm;
   }
 
@@ -246,28 +266,13 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
       const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, "utf8"));
       let fm: Record<string, unknown> = {};
       try {
-        fm = (parseYaml(match?.[1] ?? "") ?? {}) as Record<string, unknown>;
+        fm = check(Frontmatter, parseYaml(match?.[1] ?? "") ?? {}, rel(file));
       } catch (err) {
         errors.push(`${rel(file)}: invalid frontmatter YAML (${String(err)})`);
         continue;
       }
       const base = file.slice(file.lastIndexOf("/") + 1, -3);
-      if (fm.name !== base) errors.push(`${rel(file)}: name must equal the file name "${base}"`);
-      if (typeof fm.description !== "string" || fm.description.trim() === "") {
-        errors.push(`${rel(file)}: frontmatter "description" is required`);
-      }
-      if (typeof fm.model !== "string" || fm.model === "") errors.push(`${rel(file)}: frontmatter "model" is required`);
-      if (typeof fm.color !== "string" || !AGENT_COLORS.includes(fm.color)) {
-        errors.push(`${rel(file)}: "color" must be one of ${AGENT_COLORS.join(", ")}`);
-      }
-      if (fm.tools === undefined && fm.disallowedTools === undefined) {
-        errors.push(`${rel(file)}: set "tools" or "disallowedTools"; plugin agents must not inherit everything`);
-      }
-      for (const field of IGNORED_AGENT_FIELDS) {
-        if (fm[field] !== undefined) {
-          errors.push(`${rel(file)}: "${field}" is ignored for plugin subagents; limit the agent with "tools"`);
-        }
-      }
+      for (const problem of agentProblems(fm, base)) errors.push(`${rel(file)}: ${problem}`);
     }
   }
 
@@ -282,15 +287,7 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
           errors.push(`${rel(skillDir)}: has scripts but no ${file}`);
         }
       }
-      for (const name of entrypoints) {
-        const file = join(skillDir, "scripts", `${name}.ts`);
-        const schema = `./${name}.schema.ts`;
-        if (!existsSync(join(skillDir, "scripts", schema))) {
-          errors.push(`${rel(file)}: needs ${name}.schema.ts to validate its external data (ADR 0015)`);
-        } else if (!importsModule(readFileSync(file, "utf8"), schema)) {
-          errors.push(`${rel(file)}: must import ${schema}`);
-        }
-      }
+      checkSchemaModules(skillDir);
       for (const name of skillNativeScripts(skillDir)) {
         if (!entrypoints.includes(name)) {
           errors.push(`${rel(join(skillDir, "package.json"))}: native script "${name}" is not an entrypoint`);
@@ -327,6 +324,8 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     errors.push(`${rel(target)}: ${problem} (run \`pnpm sync-runtime\`)`);
   }
 
+  checkSchemaModules(root);
+
   const pluginsDir = join(root, "plugins");
   const plugins = listDirs(pluginsDir).filter((p) => existsSync(join(pluginsDir, p, "plugin.json")));
 
@@ -362,23 +361,13 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
   };
 
   const marketplacePath = join(root, ".claude-plugin", "marketplace.json");
-  if (!existsSync(marketplacePath)) {
-    errors.push(`${rel(marketplacePath)}: file not found`);
-  } else {
-    const market = readJson(marketplacePath) as {
-      plugins?: {
-        name?: string;
-        source?: string | { sha?: unknown };
-        version?: string;
-        hooks?: unknown;
-        agents?: unknown;
-      }[];
-    };
+  const market = readChecked(marketplacePath, Marketplace);
+  if (market) {
     const entries = market.plugins ?? [];
     const listed = new Set<string>();
     for (const entry of entries) {
       if (typeof entry.source === "object" && entry.source !== null) {
-        const sha = entry.source.sha;
+        const sha = (entry.source as { sha?: unknown }).sha;
         if (typeof sha !== "string" || !FULL_SHA.test(sha)) {
           errors.push(`${rel(marketplacePath)}: plugin "${entry.name}" has an external source without a 40-character lowercase "sha"`);
         }
@@ -390,7 +379,12 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
         errors.push(`${rel(marketplacePath)}: plugin "${entry.name}" has no plugin.json at its source`);
         continue;
       }
-      const manifest = readJson(manifestPath) as { name?: string; version?: string };
+      let manifest: { name?: unknown; version?: unknown };
+      try {
+        manifest = (readJson(manifestPath) ?? {}) as typeof manifest;
+      } catch {
+        continue;
+      }
       listed.add(relative(pluginsDir, source));
       checkAgents(source, entry.agents, marketplacePath, entry.name);
       if (manifest.name !== entry.name) {
@@ -426,14 +420,8 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
 
   const configPath = join(root, "release-please-config.json");
   const manifestPath = join(root, ".release-please-manifest.json");
-  const config = existsSync(configPath)
-    ? (readJson(configPath) as { packages?: Record<string, unknown> })
-    : undefined;
-  const manifest = existsSync(manifestPath)
-    ? (readJson(manifestPath) as Record<string, string>)
-    : undefined;
-  if (!config) errors.push(`${rel(configPath)}: file not found`);
-  if (!manifest) errors.push(`${rel(manifestPath)}: file not found`);
+  const config = readChecked(configPath, ReleaseConfig);
+  const manifest = readChecked(manifestPath, ReleaseManifest);
   for (const plugin of plugins) {
     const key = `plugins/${plugin}`;
     if (config && !config.packages?.[key]) {
@@ -453,6 +441,7 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
 }
 
 if (import.meta.main) {
+  parseInput(process.argv.slice(2));
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const warnings: string[] = [];
   const errors = await validate(root, { warnings });

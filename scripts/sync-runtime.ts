@@ -8,6 +8,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFi
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RUNTIME_FILES, claudeMcpConfig, entryHooks, listDirs, pluginHasScripts } from "./lib/plugins.ts";
+import { Marketplace, check, parseInput } from "./sync-runtime.schema.ts";
 
 /**
  * Sync the runtime template into the plugins of the repository at `root`.
@@ -20,9 +21,7 @@ export function syncRuntime(root: string, log: (message: string) => void = () =>
   const templateDir = join(root, "templates", "runtime");
   const marketplacePath = join(root, ".claude-plugin", "marketplace.json");
   const market = existsSync(marketplacePath)
-    ? (JSON.parse(readFileSync(marketplacePath, "utf8")) as {
-        plugins?: { name?: string; hooks?: unknown }[];
-      })
+    ? check(Marketplace, JSON.parse(readFileSync(marketplacePath, "utf8")), marketplacePath)
     : undefined;
   const synced: string[] = [];
   let changed = false;
@@ -62,6 +61,7 @@ export function syncRuntime(root: string, log: (message: string) => void = () =>
 }
 
 if (import.meta.main) {
+  parseInput(process.argv.slice(2));
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const synced = syncRuntime(root, console.log);
   console.log(synced.length > 0 ? `synced runtime into: ${synced.join(", ")}` : "no plugin needs the runtime");
