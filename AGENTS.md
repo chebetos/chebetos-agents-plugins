@@ -100,7 +100,7 @@ claude plugin validate ./plugins/<name>
 
 ## Gotchas
 
-- Claude Code does not export `CLAUDE_PLUGIN_ROOT` or `CLAUDE_PLUGIN_DATA` to the Bash tool: a script run by a skill cannot read them. It replaces them in `SKILL.md` (body and `allowed-tools`) and exports them to hooks, so pass the path as an argument.
+- Claude Code does not export `CLAUDE_PLUGIN_ROOT` or `CLAUDE_PLUGIN_DATA` to the Bash tool: a script run by a skill cannot read them. It replaces them in `SKILL.md` (body and `allowed-tools`) and exports them to hooks, so pass the path as an argument. It does not replace them in `references/` files, which are read as plain text.
 - Tests that serve HTTP in-process (`Bun.serve`) must spawn child processes with async `Bun.spawn`; `Bun.spawnSync` blocks the event loop and the request times out.
 - Run `bun build --compile` with `cwd` set to a temp directory; it leaves `.*.bun-build` files in the working directory.
 - `agent-sh/agnix` takes `version: v${x.y.z}` (with the `v`); without it the action rejects the version.
