@@ -75,8 +75,8 @@ write_state() {
 }
 
 reset_runtime() {
-  rm -f "$DATA/runtime.json"
-  rm -rf "$RT"
+  [ ! -e "$DATA/runtime.json" ] || find "$DATA/runtime.json" -delete
+  [ ! -d "$RT" ] || find "$RT" -delete
   mkdir -p "$RT"
 }
 
