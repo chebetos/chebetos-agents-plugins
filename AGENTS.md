@@ -84,6 +84,8 @@ claude plugin validate ./plugins/<name>
   native fall back to the bundle, which the native archive also contains.
 - Releases attach `${plugin}-${version}-js.tar.gz`, `${plugin}-${version}-${os}-${arch}.tar.gz` and `SHA256SUMS`
   to the `${plugin}-v${version}` GitHub release; `init.sh` verifies the checksum.
+  To rebuild and re-upload the assets of an existing release, run the `release` workflow by hand from `main`
+  (`gh workflow run release --ref main -f plugins=${plugin},${plugin}`); it uses the version in `plugin.json` of `main`.
 - `templates/runtime/` is canonical. Never edit the copies in plugins: change the template and run `pnpm sync-runtime`.
   `pnpm validate` fails when a copy differs.
 - Claude Code loads marketplace `hooks` only as an inline object, so `sync-runtime` copies the `SessionStart` hook
