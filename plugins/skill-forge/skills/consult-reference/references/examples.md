@@ -10,7 +10,7 @@ Put this in its instructions:
 
 ```text
 Before writing, use consult-reference with the question "good practices and
-antipatterns for ${topic}". Apply the practices you get back. In the commit or PR
+antipatterns for <topic>". Apply the practices you get back. In the commit or PR
 description, cite the reference paths from the Sources section.
 ```
 
@@ -25,7 +25,7 @@ How to use the answer:
 A reviewer or auditor turns the library into a checklist of findings.
 
 ```text
-Use consult-reference with the question "smells and antipatterns for ${topic}".
+Use consult-reference with the question "smells and antipatterns for <topic>".
 For each smell, check the artifact under review. Report one finding per match,
 with the artifact location and the reference path that defines the smell.
 ```
@@ -33,7 +33,7 @@ with the artifact location and the reference path that defines the smell.
 Report format:
 
 ```text
-- ${severity} ${artifact}:${line} — ${smell}. Reference: ${path}#${section}
+- <severity> <artifact>:<line> — <smell>. Reference: <path>#<section>
 ```
 
 Skip smells the answer marks as overridden by a decision.
@@ -51,9 +51,9 @@ tools: Read, Grep, Glob
 Parent prompt:
 
 ```text
-Library: ${path}
-Read ${path}/SKILL.md first, then only the files whose "when to load" hint
-matches your task. Read ${path}/DECISIONS.md before you answer.
+Library: <path>
+Read <path>/SKILL.md first, then only the files whose "when to load" hint
+matches your task. Read <path>/DECISIONS.md before you answer.
 ```
 
 Do not list the Reference skill under `skills:`: it is user-invoked only and would not load.
