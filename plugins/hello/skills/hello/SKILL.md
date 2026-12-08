@@ -6,6 +6,8 @@ argument-hint: "[name]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/scripts/run.sh hello greet *)
 ---
 
-Run `${CLAUDE_PLUGIN_ROOT}/scripts/run.sh hello greet $ARGUMENTS` and relay its output in one sentence, stating that the `hello` example plugin loaded correctly.
+Run `${CLAUDE_PLUGIN_ROOT}/scripts/run.sh hello greet '$ARGUMENTS'` and relay its output in one sentence, stating that the `hello` example plugin loaded correctly.
+
+Pass the name as one single-quoted argument; write each `'` in it as `'\''`.
 
 If the command reports that the runtime is not installed, tell the user to run `/hello:init`.
