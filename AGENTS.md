@@ -78,11 +78,12 @@ claude plugin validate ./plugins/<name>
 - A skill with scripts has its own `package.json` and `pnpm-lock.yaml` (pnpm workspace, one lockfile per package).
   Entrypoints are `skills/${skill}/scripts/*.ts`; each exports `main(argv)` and calls it under `if (import.meta.main)`.
 - Tests of skill scripts live in `tests/plugins/${plugin}/${skill}/`, never inside the skill: installed plugins ship every file.
-- Skills call scripts through `${CLAUDE_PLUGIN_ROOT}/scripts/run.sh ${skill} ${script} [args]`, never directly.
-  The plugin name is not an argument (`run.sh` reads it from its plugin's `plugin.json`): `run.sh consult-reference list-references`.
+- Skills call scripts through `${CLAUDE_PLUGIN_ROOT}/scripts/run.sh --data "${CLAUDE_PLUGIN_DATA}" ${skill} ${script} [args]`,
+  never directly, with the same text in `allowed-tools`. `pnpm validate` rejects a call without `--data`.
+  The plugin name is not an argument (`run.sh` reads it from its plugin's `plugin.json`).
 - Users install the runtime once per plugin version with `/${plugin}:init`, in one of three modes:
   `source` (install dependencies), `js` (download bundles) or `native` (download a compiled binary).
-  State lives in `${CLAUDE_PLUGIN_DATA}` (fallback `${XDG_DATA_HOME:-~/.local/share}/chebetos-agents-plugins/${plugin}`).
+  State lives in `${CLAUDE_PLUGIN_DATA}`, which Claude Code deletes on uninstall (ADR 0002).
   `run.sh` refuses to run when the installed runtime does not match the plugin version.
 - Native binaries are opt-in per script: list the script in `"chebetos": {"native": ["${script}"]}` of the skill's
   `package.json`. All opted-in scripts of a plugin compile into one dispatcher binary
@@ -99,6 +100,7 @@ claude plugin validate ./plugins/<name>
 
 ## Gotchas
 
+- Claude Code does not export `CLAUDE_PLUGIN_ROOT` or `CLAUDE_PLUGIN_DATA` to the Bash tool: a script run by a skill cannot read them. It replaces them in `SKILL.md` (body and `allowed-tools`) and exports them to hooks, so pass the path as an argument.
 - Tests that serve HTTP in-process (`Bun.serve`) must spawn child processes with async `Bun.spawn`; `Bun.spawnSync` blocks the event loop and the request times out.
 - Run `bun build --compile` with `cwd` set to a temp directory; it leaves `.*.bun-build` files in the working directory.
 - `agent-sh/agnix` takes `version: v${x.y.z}` (with the `v`); without it the action rejects the version.

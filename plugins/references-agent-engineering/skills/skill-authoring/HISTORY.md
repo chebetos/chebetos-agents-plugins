@@ -21,3 +21,7 @@ Three questions answered through the consult-reference flow by a read-only agent
 
 - Documents: split `generators.md` out of `principles.md`; replaced name mentions with links; moved the trigger-tuning method to one place (`testing.md`).
 - Notes: fixes from the first audit; no Source or Decision changed.
+
+## 2026-12-08: runtime call in this repo
+
+- `structure.md`: the repository rule for calling scripts now passes `--data "${CLAUDE_PLUGIN_DATA}"` (ADR 0002).

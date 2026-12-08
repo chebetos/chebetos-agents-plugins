@@ -37,6 +37,8 @@ const AGENT_COLORS = ["red", "blue", "green", "yellow", "purple", "orange", "pin
 const AGENT_DIR = "com.claude-code/agents";
 const IGNORED_AGENT_FIELDS = ["hooks", "permissionMode", "mcpServers"];
 const REFERENCE_FILES = ["SOURCES.md", "DECISIONS.md", "HISTORY.md"];
+const RUNTIME_CALL_WITHOUT_DATA =
+  /(?:scripts\/run\.sh|init\.sh)[ \t]+(?!--data "\$\{CLAUDE_PLUGIN_DATA\}"|--detect|--check)[^\s`]/;
 const LINK = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 
 function listFiles(dir: string): string[] {
@@ -155,6 +157,9 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     } catch (err) {
       errors.push(`${rel(path)}: invalid frontmatter YAML (${String(err)})`);
       return undefined;
+    }
+    if (RUNTIME_CALL_WITHOUT_DATA.test(text)) {
+      errors.push(`${rel(path)}: run.sh and init.sh calls need --data "\${CLAUDE_PLUGIN_DATA}"`);
     }
     const name = fm.name;
     if (typeof name !== "string" || name.length === 0) {

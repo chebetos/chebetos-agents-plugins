@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installs the plugin runtime: source | js | native, or --detect the environment.
+# Installs the plugin runtime: --data ${dir} source | js | native, or --detect the environment.
+# Without --data it uses CLAUDE_PLUGIN_DATA.
 # Needs only bash 3.2, curl, tar and shasum/sha256sum.
 # Generated from templates/runtime/skills/init/scripts/init.sh; do not edit the plugin copy.
 set -eu
@@ -13,7 +14,15 @@ json_get() {
 
 PLUGIN="$(json_get name "$ROOT/plugin.json")"
 VERSION="$(json_get version "$ROOT/plugin.json")"
-DATA="${CLAUDE_PLUGIN_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/chebetos-agents-plugins/$PLUGIN}"
+DATA="${CLAUDE_PLUGIN_DATA:-}"
+if [ "${1:-}" = "--data" ]; then
+  DATA="${2:-}"
+  shift "$(($# < 2 ? $# : 2))"
+fi
+if [ "${1:-}" != "--detect" ] && [ -z "$DATA" ]; then
+  echo "error: no plugin data directory; pass --data \${dir} or set CLAUDE_PLUGIN_DATA" >&2
+  exit 2
+fi
 RT="$DATA/runtime/$VERSION"
 
 die() {
@@ -141,6 +150,6 @@ case "${1:-}" in
   source) install_source ;;
   js) install_js ;;
   native) install_native ;;
-  *) die "usage: init.sh --detect | source | js | native" ;;
+  *) die "usage: init.sh --detect | --data \${dir} source | js | native" ;;
 esac
 [ "${1:-}" = "--detect" ] || echo "Runtime ${1} installed for ${PLUGIN} ${VERSION} in $RT"
