@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/chebetos/chebetos-agents-plugins/compare/hello-v0.2.1...hello-v0.2.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* reset the plugin runtime with find instead of rm ([96c63bc](https://github.com/chebetos/chebetos-agents-plugins/commit/96c63bcd8a70f3469a3e1faae603c8ec105c0e05))
+
 ## [0.2.1](https://github.com/chebetos/chebetos-agents-plugins/compare/hello-v0.2.0...hello-v0.2.1) (2026-12-08)
 
 

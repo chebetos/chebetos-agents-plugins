@@ -11,7 +11,7 @@
       "name": "hello",
       "source": "./plugins/hello",
       "description": "Example plugin used to validate the marketplace structure and release pipeline. Safe to delete.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "category": "example",
       "hooks": {
         "SessionStart": [
