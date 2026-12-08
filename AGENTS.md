@@ -74,6 +74,7 @@ claude plugin validate ./plugins/<name>
 - A skill with scripts has its own `package.json` and `pnpm-lock.yaml` (pnpm workspace, one lockfile per package).
   Entrypoints are `skills/${skill}/scripts/*.ts`; each exports `main(argv)` and calls it under `if (import.meta.main)`.
 - Skills call scripts through `${CLAUDE_PLUGIN_ROOT}/scripts/run.sh ${skill} ${script} [args]`, never directly.
+  The plugin name is not an argument (`run.sh` reads it from its plugin's `plugin.json`): `run.sh consult-reference list-references`.
 - Users install the runtime once per plugin version with `/${plugin}:init`, in one of three modes:
   `source` (install dependencies), `js` (download bundles) or `native` (download a compiled binary).
   State lives in `${CLAUDE_PLUGIN_DATA}` (fallback `${XDG_DATA_HOME:-~/.local/share}/chebetos-agents-plugins/${plugin}`).

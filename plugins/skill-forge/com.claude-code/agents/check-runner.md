@@ -24,7 +24,7 @@ Run each one exactly as written, one per call, with `${path}` replaced. Nothing 
 - `claude plugin validate ${path}`
 - `lychee --offline --include-fragments .`
 - `gitleaks dir ${path} --redact`
-- `env -u OPENAI_API_KEY skillspector scan ${path} --recursive --no-llm`
+- `env -u OPENAI_API_KEY skillspector scan ${path} --no-llm --baseline .github/skillspector-baseline.yaml`
 - `pnpx skill-check@1.2.0 check --no-security-scan --no-installs ${path}`
 - `rumdl check ${path}`
 - `prettier --check ${path}`
@@ -34,6 +34,7 @@ Run each one exactly as written, one per call, with `${path}` replaced. Nothing 
 - Never chain commands, redirect output, or add flags; the guard blocks them.
 - If a tool is not installed, record `not installed` and go on. Do not install anything.
 - If a call is blocked, record `blocked` with the reason and go on.
+- SkillSpector scans one skill: run it only when `path` has the form `plugins/${plugin}/skills/${skill}`; otherwise record `skipped: pass a skill path`.
 - SkillSpector and skill-check run only in the forms above: SkillSpector keeps file contents local with `--no-llm`, and skill-check skips its external security scan.
 
 ## Output

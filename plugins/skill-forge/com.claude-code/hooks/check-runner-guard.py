@@ -15,6 +15,7 @@ RUNNER = "skill-forge:check-runner"
 
 # A relative path: no leading slash or dash and no shell syntax; ".." segments are rejected separately.
 PATH = r"(?:\.|(?:\./)?(?!\.\.)[A-Za-z0-9_.][A-Za-z0-9_./-]*)"
+SKILL = r"plugins/[a-z0-9.-]+/skills/[a-z0-9.-]+"
 
 ALLOWED = [
     r"pnpm validate",
@@ -23,7 +24,7 @@ ALLOWED = [
     r"lychee --offline --include-fragments \.",
     r"gitleaks git --redact",
     rf"gitleaks dir {PATH} --redact",
-    rf"env -u OPENAI_API_KEY skillspector scan {PATH} --recursive --no-llm",
+    rf"env -u OPENAI_API_KEY skillspector scan {SKILL} --no-llm --baseline \.github/skillspector-baseline\.yaml",
     rf"pnpx skill-check@1\.2\.0 check --no-security-scan --no-installs {PATH}",
     rf"rumdl check {PATH}",
     rf"prettier --check {PATH}",
