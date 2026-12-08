@@ -30,7 +30,7 @@
       "name": "skill-forge",
       "source": "./plugins/skill-forge",
       "description": "Write, review and update skills, and research topics into reference libraries other skills can consult.",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "category": "skill-authoring",
       "agents": [
         "./com.claude-code/agents/check-runner.md",
