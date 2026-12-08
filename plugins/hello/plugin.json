@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "hello",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Example plugin used to validate the marketplace structure and release pipeline. Safe to delete.",
   "author": {
     "name": "chebetos",

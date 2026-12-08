@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/chebetos/chebetos-agents-plugins/compare/references-agent-engineering-v0.2.1...references-agent-engineering-v0.2.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* install the plugin runtime in the plugin data directory ([e6d1b36](https://github.com/chebetos/chebetos-agents-plugins/commit/e6d1b36c96f19c0d4e37b6421d4b44057054e96c))
+
 ## [0.2.1](https://github.com/chebetos/chebetos-agents-plugins/compare/references-agent-engineering-v0.2.0...references-agent-engineering-v0.2.1) (2026-12-08)
 
 
