@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs a skill script through the runtime installed by the plugin's init skill.
-# Usage: run.sh ${skill} ${script} [args...] | run.sh --check
+# Usage: run.sh --data ${dir} ${skill} ${script} [args...] | run.sh [--data ${dir}] --check
+# Without --data it uses CLAUDE_PLUGIN_DATA, which Claude Code sets for hooks only.
 # Works with the bash 3.2 shipped by macOS.
 # Generated from templates/runtime/scripts/run.sh; do not edit the plugin copy.
 set -eu
@@ -14,7 +15,15 @@ json_get() {
 
 PLUGIN="$(json_get name "$ROOT/plugin.json")"
 VERSION="$(json_get version "$ROOT/plugin.json")"
-DATA="${CLAUDE_PLUGIN_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/chebetos-agents-plugins/$PLUGIN}"
+DATA="${CLAUDE_PLUGIN_DATA:-}"
+if [ "${1:-}" = "--data" ]; then
+  DATA="${2:-}"
+  shift "$(($# < 2 ? $# : 2))"
+fi
+if [ -z "$DATA" ]; then
+  echo "error: no plugin data directory; pass --data \${dir} or set CLAUDE_PLUGIN_DATA" >&2
+  exit 2
+fi
 STATE="$DATA/runtime.json"
 RT="$DATA/runtime/$VERSION"
 
@@ -52,7 +61,7 @@ if [ "${1:-}" = "--check" ]; then
 fi
 
 if [ "$#" -lt 2 ]; then
-  echo "usage: run.sh \${skill} \${script} [args...] | run.sh --check" >&2
+  echo "usage: run.sh --data \${dir} \${skill} \${script} [args...] | run.sh --check" >&2
   exit 2
 fi
 

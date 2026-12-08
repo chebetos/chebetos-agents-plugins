@@ -22,7 +22,7 @@ function write(path: string, content: string, mode?: number): void {
 async function sh(cmd: string[], opts: { cwd?: string; env?: Record<string, string> } = {}) {
   const proc = Bun.spawn(cmd, {
     cwd: opts.cwd,
-    env: { ...process.env, CLAUDE_PLUGIN_DATA: data, ...opts.env },
+    env: { ...process.env, CLAUDE_PLUGIN_DATA: undefined, ...opts.env },
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -69,16 +69,20 @@ function publish(): string {
   return `http://localhost:${server.port}`;
 }
 
-const run = (...args: string[]) => sh([join(plugin, "scripts", "run.sh"), ...args]);
-const init = (base: string, ...args: string[]) =>
+const runSh = (...args: string[]) => sh([join(plugin, "scripts", "run.sh"), ...args]);
+const run = (...args: string[]) => runSh("--data", data, ...args);
+const hookCheck = (dir: string) =>
+  sh([join(plugin, "scripts", "run.sh"), "--check"], { env: { CLAUDE_PLUGIN_DATA: dir } });
+const initSh = (base: string, ...args: string[]) =>
   sh([join(plugin, "skills", "init", "scripts", "init.sh"), ...args], {
     env: { CHEBETOS_RELEASE_BASE: base },
   });
+const init = (base: string, ...args: string[]) => initSh(base, "--data", data, ...args);
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), "runtime-"));
   plugin = join(tmp, "plugin");
-  data = join(tmp, "data");
+  data = join(tmp, "plugin data");
   files = new Map();
   cpSync(TEMPLATE, plugin, { recursive: true });
   write(join(plugin, "plugin.json"), '{\n  "name": "demo",\n  "version": "1.0.0"\n}\n');
@@ -93,7 +97,7 @@ afterEach(() => {
 
 describe("init.sh --detect", () => {
   test("reports platform and runtimes as JSON", async () => {
-    const res = await init("http://unused", "--detect");
+    const res = await initSh("http://unused", "--detect");
     expect(res.code).toBe(0);
     const info = JSON.parse(res.out) as Record<string, unknown>;
     expect(info.os).toBe(OS);
@@ -109,7 +113,7 @@ describe("init.sh --detect", () => {
       join(plugin, "skills/demo/package.json"),
       '{\n  "name": "demo-skill",\n  "chebetos": { "native": ["hi"] }\n}\n',
     );
-    expect(JSON.parse((await init("http://unused", "--detect")).out).has_native_scripts).toBe(true);
+    expect(JSON.parse((await initSh("http://unused", "--detect")).out).has_native_scripts).toBe(true);
   });
 });
 
@@ -127,6 +131,27 @@ describe("run.sh --check", () => {
     expect((await run("--check")).out).toBe("");
     write(join(plugin, "plugin.json"), '{\n  "name": "demo",\n  "version": "2.0.0"\n}\n');
     expect((await run("--check")).out).toContain("init");
+  });
+});
+
+describe("data directory", () => {
+  test("the hook sees an install that a skill made with --data", async () => {
+    await makeTarball("demo-1.0.0-js.tar.gz", { "skills/demo/scripts/hi.js": "console.log('hi')" });
+    expect((await init(publish(), "js")).code).toBe(0);
+    const hook = await hookCheck(data);
+    expect(hook.code).toBe(0);
+    expect(hook.out).toBe("");
+  });
+
+  test("fails without --data and CLAUDE_PLUGIN_DATA", async () => {
+    for (const res of [
+      await runSh("demo", "hi"),
+      await runSh("--data", "", "demo", "hi"),
+      await initSh("http://unused", "js"),
+    ]) {
+      expect(res.code).toBe(2);
+      expect(res.err).toContain("--data");
+    }
   });
 });
 

@@ -6,3 +6,9 @@ A plugin's scripts need a runtime on the user's machine, which the `init` skill 
 
 - Install only from source: rejected, it forces `pnpm install` on every user.
 - Reinstall automatically on a version change: rejected, it hides network access inside a skill run.
+
+## State directory
+
+Claude Code deletes `${CLAUDE_PLUGIN_DATA}` when the plugin is uninstalled, so nothing is left behind. It sets the variable for hooks but not for the shell in which a skill runs a command; in `SKILL.md`, both the body and `allowed-tools`, it replaces `${CLAUDE_PLUGIN_DATA}` with the path. Skills therefore pass it as `--data "${CLAUDE_PLUGIN_DATA}"`, and `pnpm validate` rejects a call without it. `run.sh` and `init.sh` fail when they get no directory instead of choosing another one.
+
+Considered: `${XDG_DATA_HOME:-~/.local/share}` for every caller (simpler, but the runtime survives the uninstall and no hook fires then to warn about it).

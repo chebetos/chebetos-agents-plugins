@@ -97,7 +97,7 @@ Two scopes (conflict C14, settled by scope):
 
 | Scope                        | Rule                                                                                                                                                                                                       |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Inside this repo (AGENTS.md) | Skills call scripts through `${CLAUDE_PLUGIN_ROOT}/scripts/run.sh ${skill} ${script} [args]`, never directly                                                                                               |
+| Inside this repo (AGENTS.md) | Skills call scripts through `run.sh --data "${CLAUDE_PLUGIN_DATA}" ${skill} ${script}`, never directly                                                                                                     |
 | Elsewhere (user CLAUDE.md)   | Relative `scripts/foo.py` in `SKILL.md` prose; `${CLAUDE_SKILL_DIR}/scripts/foo.py` where `allowed-tools` pre-approves the script, so the glob matches; in bash injection blocks use `${CLAUDE_SKILL_DIR}` |
 
 - File references in the spec are relative to the skill root. [agentskills-spec File references]

@@ -1,6 +1,6 @@
 # Ingesting Sources
 
-Convert every Source into Markdown in `${CLAUDE_PLUGIN_DATA}/staging/${topic}/`. Staging is never committed, and neither is any original PDF or EPUB (ADR 0011).
+Convert every Source into Markdown in `${staging}`, the directory given in `SKILL.md`. Staging is never committed, and neither is any original PDF or EPUB (ADR 0011).
 
 ## Tools
 

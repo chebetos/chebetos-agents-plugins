@@ -3,7 +3,7 @@ name: research-reference
 description: Researches a topic or technology into a Reference skill, or update an existing one, from web pages, PDF, EPUB, HTML and Markdown sources. Use when the user wants a consultable library of usage guidance, good and bad practices, patterns, antipatterns and smells.
 disable-model-invocation: true
 argument-hint: "create|update ${topic} [sources...]"
-allowed-tools: Read Grep Glob Bash(${CLAUDE_PLUGIN_ROOT}/scripts/run.sh consult-reference list-references*) Bash(pandoc --version) Bash(docling --version)
+allowed-tools: Read Grep Glob Bash(${CLAUDE_PLUGIN_ROOT}/scripts/run.sh --data "${CLAUDE_PLUGIN_DATA}" consult-reference list-references*) Bash(pandoc --version) Bash(docling --version)
 ---
 
 Build or update a Reference skill: synthesised documents plus `SOURCES.md`, `DECISIONS.md` and `HISTORY.md`, consultable through `/skill-forge:consult-reference`. Work through the steps in order and tell the user which step you are on.
@@ -12,7 +12,7 @@ Rules that hold for every step:
 
 - Synthesis with citation only. Never copy a Source, and never commit a PDF or EPUB (ADR 0011).
 - One question at a time, each with your recommended answer.
-- Staging lives in `${CLAUDE_PLUGIN_DATA}/staging/${topic}/`, outside git.
+- Staging, `${staging}` below and in the references, is `${CLAUDE_PLUGIN_DATA}/staging/${topic}/`, outside git.
 
 ## 1. Mode and destination
 
