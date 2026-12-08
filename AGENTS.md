@@ -100,6 +100,7 @@ claude plugin validate ./plugins/<name>
 
 ## Gotchas
 
+- `gh pr list --label` reads GitHub's search index, which lags: a workflow step that runs right after a pull request is opened or labelled does not find it. Query the REST endpoint (`gh api repos/${repo}/pulls?head=...`).
 - Claude Code does not export `CLAUDE_PLUGIN_ROOT` or `CLAUDE_PLUGIN_DATA` to the Bash tool: a script run by a skill cannot read them. It replaces them in `SKILL.md` (body and `allowed-tools`) and exports them to hooks, so pass the path as an argument. It does not replace them in `references/` files, which are read as plain text; `pnpm validate` rejects them there, except in Reference skills.
 - Tests that serve HTTP in-process (`Bun.serve`) must spawn child processes with async `Bun.spawn`; `Bun.spawnSync` blocks the event loop and the request times out.
 - Run `bun build --compile` with `cwd` set to a temp directory; it leaves `.*.bun-build` files in the working directory.
@@ -145,6 +146,6 @@ claude plugin validate ./plugins/<name>
 - Do not edit `version` fields or `CHANGELOG.md` by hand: the release workflow bumps the plugin and the marketplace.
 - `HISTORY.md` inside a Reference skill is written by the research skill and is the exception to "do not edit by hand"; never name it `CHANGELOG.md`.
 - Pull request titles carry no `fix:`/`feat:` prefix: release-please also reads the merge commit and would list the change twice.
-- One release pull request covers every changed plugin, and the `release` workflow sets it to merge itself once the required checks of the `main-protected` ruleset pass (`check`, `agnix`, `scan`, `skills`). Without those required checks it would merge before `ci` ends. Each plugin keeps its own version, changelog, tag and release.
+- One release pull request covers every changed plugin, and the `release` workflow sets it to merge itself once the required checks of the `main-protected` ruleset pass (`check`, `agnix`, `scan`, `skills`). Without those required checks it would merge before `ci` ends. Each plugin keeps its own version, changelog, tag and release. The merge is the `auto-merge` job, apart from `release-please` so that its failure cannot skip the assets. It looks for the branch `release-please--branches--main` (change it if release pull requests become separate again) and does not pin the commit: anything pushed to that branch is merged if the checks pass.
 - release-please uses the `RELEASE_PLEASE_TOKEN` secret so that its pull requests run `ci` (pull requests opened with `GITHUB_TOKEN` trigger no workflows). It is a fine-grained PAT limited to this repository, with read and write on Contents, Issues and Pull requests. It also merges the release pull request: a merge made with `GITHUB_TOKEN` would not start the run that publishes the release. It expires: renew it, or delete the secret to fall back to `GITHUB_TOKEN` and merge by hand.
 - Keep commits atomic; never commit secrets or internal/corporate URLs.
