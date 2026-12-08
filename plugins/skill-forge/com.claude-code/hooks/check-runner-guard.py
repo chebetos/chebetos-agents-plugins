@@ -23,7 +23,7 @@ ALLOWED = [
     r"lychee --offline --include-fragments \.",
     r"gitleaks git --redact",
     rf"gitleaks dir {PATH} --redact",
-    rf"env -u OPENAI_API_KEY skillspector scan {PATH} --recursive --no-llm",
+    rf"env -u OPENAI_API_KEY skillspector scan {PATH} --no-llm --baseline \.github/skillspector-baseline\.yaml",
     rf"pnpx skill-check@1\.2\.0 check --no-security-scan --no-installs {PATH}",
     rf"rumdl check {PATH}",
     rf"prettier --check {PATH}",
