@@ -16,6 +16,10 @@ _Avoid_: Flavor, variant
 A script a skill exposes, a TypeScript file in its `scripts/` directory that skills invoke by name.
 _Avoid_: Command, tool
 
+**Schema module**:
+The file next to an entrypoint that validates its external data. It is not an entrypoint.
+_Avoid_: Validator, DTO
+
 **Native script**:
 An entrypoint that a skill opts in to compile into the plugin's binary.
 _Avoid_: Compiled script
