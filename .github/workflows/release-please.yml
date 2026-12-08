@@ -17,6 +17,9 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-${{ github.event_name }}
+      cancel-in-progress: false
     outputs:
       releases_created: ${{ github.event_name == 'push' && steps.rp.outputs.releases_created || steps.dispatch.outputs.releases_created }}
       paths_released: ${{ github.event_name == 'push' && steps.rp.outputs.paths_released || steps.dispatch.outputs.paths_released }}
@@ -45,8 +48,13 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+
+  auto-merge:
+    needs: release-please
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
       - name: Merge the release pull request once ci passes
-        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -55,13 +63,16 @@ jobs:
             echo "RELEASE_PLEASE_TOKEN is not set; merge the release pull request by hand"
             exit 0
           fi
-          prs="$(gh api "repos/$GH_REPO/pulls?state=open&base=main&head=${GITHUB_REPOSITORY_OWNER}:release-please--branches--main" --jq '.[].number')"
-          if [ -z "$prs" ]; then
+          pr="$(gh api "repos/$GH_REPO/pulls?state=open&base=main&head=${GITHUB_REPOSITORY_OWNER}:release-please--branches--main" --jq '.[].number')"
+          if [ -z "$pr" ]; then
             echo "No open release pull request"
+            exit 0
           fi
-          for pr in $prs; do
-            gh pr merge "$pr" --auto --merge
+          for attempt in 1 2 3; do
+            gh pr merge "$pr" --auto --merge && exit 0
+            [ "$attempt" = 3 ] || sleep 10
           done
+          exit 1
 
   build:
     needs: release-please
