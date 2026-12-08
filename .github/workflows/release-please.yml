@@ -3,6 +3,12 @@ name: release
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      plugins:
+        description: Plugins whose assets are rebuilt and uploaded to their existing release (comma-separated names)
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -12,10 +18,28 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     outputs:
-      releases_created: ${{ steps.rp.outputs.releases_created }}
-      paths_released: ${{ steps.rp.outputs.paths_released }}
+      releases_created: ${{ github.event_name == 'push' && steps.rp.outputs.releases_created || steps.dispatch.outputs.releases_created }}
+      paths_released: ${{ github.event_name == 'push' && steps.rp.outputs.paths_released || steps.dispatch.outputs.paths_released }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'workflow_dispatch'
+      - id: dispatch
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REF: ${{ github.ref }}
+          PLUGINS: ${{ inputs.plugins }}
+        run: |
+          [ "$REF" = "refs/heads/main" ] || { echo "run this workflow from main"; exit 1; }
+          paths="[]"
+          for name in $(echo "$PLUGINS" | tr ',' ' '); do
+            [[ "$name" =~ ^[a-z0-9.-]+$ ]] || { echo "invalid plugin name: $name"; exit 1; }
+            [ -f "plugins/$name/plugin.json" ] || { echo "no plugin.json for $name"; exit 1; }
+            paths="$(echo "$paths" | jq -c --arg p "plugins/$name" '. + [$p]')"
+          done
+          echo "releases_created=true" >> "$GITHUB_OUTPUT"
+          echo "paths_released=$paths" >> "$GITHUB_OUTPUT"
       - id: rp
+        if: github.event_name == 'push'
         uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
         with:
           config-file: release-please-config.json
