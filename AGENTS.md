@@ -105,6 +105,7 @@ claude plugin validate ./plugins/<name>
 
 ## Gotchas
 
+- In the `skillspector` CI job the scan runs before `pnpm install` (needed by `filter-sarif.ts`): with `node_modules` inside a skill, SkillSpector reports findings of the dependencies and the score rises.
 - `gh pr list --label` reads GitHub's search index, which lags: a workflow step that runs right after a pull request is opened or labelled does not find it. Query the REST endpoint (`gh api repos/${repo}/pulls?head=...`).
 - Claude Code does not export `CLAUDE_PLUGIN_ROOT` or `CLAUDE_PLUGIN_DATA` to the Bash tool: a script run by a skill cannot read them. It replaces them in `SKILL.md` (body and `allowed-tools`) and exports them to hooks, so pass the path as an argument. It does not replace them in `references/` files, which are read as plain text; `pnpm validate` rejects them there, except in Reference skills.
 - Tests that serve HTTP in-process (`Bun.serve`) must spawn child processes with async `Bun.spawn`; `Bun.spawnSync` blocks the event loop and the request times out.
