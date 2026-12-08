@@ -226,3 +226,10 @@ describe("input validation", () => {
     expect(warnings.some((w) => w.includes("description"))).toBe(true);
   });
 });
+
+test("skips a skill with an empty metadata key without warning", () => {
+  write("repo/plugins/references-java/skills/plain/SKILL.md", "---\nname: plain\ndescription: D.\nmetadata:\n---\n");
+  const { references, warnings } = listReferences({ installedFile: join(dir, "none.json"), repoDir: join(dir, "repo") });
+  expect(references).toEqual([]);
+  expect(warnings).toEqual([]);
+});

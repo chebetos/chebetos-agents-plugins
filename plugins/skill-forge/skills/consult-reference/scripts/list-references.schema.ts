@@ -15,7 +15,7 @@ export const InstalledPlugins = v.looseObject({
 });
 
 export const Frontmatter = v.looseObject({
-  metadata: v.optional(v.looseObject({ kind: v.optional(v.unknown()) })),
+  metadata: v.nullish(v.looseObject({ kind: v.optional(v.unknown()) })),
 });
 
 export const ReferenceFrontmatter = v.looseObject({
