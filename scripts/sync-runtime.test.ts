@@ -67,3 +67,48 @@ test("registers the own hooks of a plugin without scripts", () => {
   const market = JSON.parse(readFileSync(join(root, ".claude-plugin/marketplace.json"), "utf8"));
   expect(market.plugins[1].hooks).toEqual(GUARD);
 });
+
+const MCP = {
+  $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  mcpServers: {
+    local: {
+      type: "stdio",
+      command: "node",
+      args: ["${PLUGIN_ROOT}/server.js", "--cache", "${PLUGIN_DATA}/c", "${PLUGIN_ROOT}${PLUGIN_ROOT}"],
+      env: { ROOT: "${PLUGIN_ROOT}", OTHER: "${HOME}" },
+      cwd: "${PLUGIN_DATA}",
+    },
+    web: { type: "streamable-http", url: "https://example.test/mcp" },
+    old: { type: "sse", url: "https://example.test/sse" },
+  },
+};
+
+test("generates .mcp.json for Claude Code from mcp.json, also without scripts", () => {
+  write("plugins/b/mcp.json", JSON.stringify(MCP));
+  syncRuntime(root);
+  expect(JSON.parse(readFileSync(join(root, "plugins/b/.mcp.json"), "utf8"))).toEqual({
+    mcpServers: {
+      local: {
+        type: "stdio",
+        command: "node",
+        args: [
+          "${CLAUDE_PLUGIN_ROOT}/server.js",
+          "--cache",
+          "${CLAUDE_PLUGIN_DATA}/c",
+          "${CLAUDE_PLUGIN_ROOT}${CLAUDE_PLUGIN_ROOT}",
+        ],
+        env: { ROOT: "${CLAUDE_PLUGIN_ROOT}", OTHER: "${HOME}" },
+        cwd: "${CLAUDE_PLUGIN_DATA}",
+      },
+      web: { type: "http", url: "https://example.test/mcp" },
+      old: { type: "sse", url: "https://example.test/sse" },
+    },
+  });
+  expect(existsSync(join(root, "plugins/a/.mcp.json"))).toBe(false);
+});
+
+test("removes a .mcp.json left behind without mcp.json", () => {
+  write("plugins/b/.mcp.json", "{}");
+  syncRuntime(root);
+  expect(existsSync(join(root, "plugins/b/.mcp.json"))).toBe(false);
+});

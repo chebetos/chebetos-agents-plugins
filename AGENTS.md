@@ -25,6 +25,7 @@ When sources conflict, the Agent Plugins standard wins. Anything else is an exte
 | `plugins/<name>/skills/<skill>/SKILL.md`                         | Standard (Agent Skills)                              |
 | `plugins/<name>/mcp.json` (`$schema` + `mcpServers`)             | Standard                                             |
 | `plugins/<name>/<reverse.domain>/...` (e.g. hooks, agents)       | Standard extension namespace, owned by that client   |
+| `plugins/<name>/.mcp.json`                                       | Claude Code format, generated from `mcp.json`        |
 | `.claude-plugin/marketplace.json`                                | Claude Code catalog format, NOT part of the standard |
 | APM marketplace/`apm.yml`                                        | APM-specific, see "APM" below                        |
 | `plugins/<name>/skills/<skill>/scripts/`, `package.json`         | Repo convention, see "Scripts and runtime"           |
@@ -41,6 +42,7 @@ plugins/<name>/
   skills/<skill>/SKILL.md         # skill dir name == frontmatter `name`
   skills/<skill>/scripts/*.ts     # optional script entrypoints (+ package.json, pnpm-lock.yaml)
   mcp.json                        # optional
+  .mcp.json                       # generated from mcp.json by sync-runtime (do not edit)
   skills/init/, scripts/run.sh,
   com.claude-code/hooks/hooks.json  # runtime files, copied from templates/runtime/ (do not edit)
 templates/runtime/                # canonical init skill, run.sh and SessionStart hook
@@ -60,7 +62,7 @@ pnpm validate                     # manifests, SKILL.md, marketplace, release-pl
 pnpm typecheck && pnpm test       # tsc and bun test
 pnpm build <plugin>               # release assets in dist/<plugin>/ (needs bun)
 bun test scripts/<file>.test.ts   # one test file
-pnpm sync-runtime                 # copy templates/runtime/ into plugins that ship scripts
+pnpm sync-runtime                 # copy templates/runtime/ into plugins that ship scripts; generate .mcp.json
 pnpm lint:agents                  # agnix (pinned version) over instructions, skills, hooks, manifests
 lychee --offline --include-fragments .   # links; pass `.`, a glob also scans node_modules
 gitleaks git --redact             # secrets; CI job `scan` also runs lychee (--offline); job `skillspector` scans each skill (--no-llm)
@@ -103,6 +105,7 @@ claude plugin validate ./plugins/<name>
 - Pin dependencies, CLI tools and GitHub Actions to exact versions at least 5 days old; actions are pinned by commit SHA with the tag in a comment.
 - After touching `templates/runtime/` run `pnpm sync-runtime`, otherwise `pnpm validate` fails on the plugin copies.
 - SkillSpector marks baseline findings as `suppressions` in SARIF, but code scanning still opens them; CI removes them with `scripts/filter-sarif.ts` before the upload.
+- Claude Code reads `.mcp.json`, not the standard `mcp.json`: after adding or changing `mcp.json` run `pnpm sync-runtime` and commit both ([ADR 0014](docs/adr/0014-claude-code-mcp-json-is-generated-from-mcp-json.md)).
 - Before linting Markdown run `prettier --write` and `rumdl fmt`; `markdownlint` reports MD013 on long lines that already existed, ignore it.
 
 ## Adding a plugin

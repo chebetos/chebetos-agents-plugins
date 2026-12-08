@@ -115,3 +115,33 @@ export function pluginHasScripts(pluginDir: string): boolean {
     (skill) => skillEntrypoints(join(pluginDir, "skills", skill)).length > 0,
   );
 }
+
+interface McpServer {
+  type?: string;
+  args?: string[];
+  env?: Record<string, string>;
+  cwd?: string;
+}
+
+const toClaudeVariables = (value: string): string => value.replace(/\$\{PLUGIN_(ROOT|DATA)\}/g, "${CLAUDE_PLUGIN_$1}");
+
+/**
+ * Translate the standard `mcp.json` of a plugin into the `.mcp.json` Claude Code reads.
+ *
+ * @param pluginDir Plugin directory.
+ * @returns The content of `.mcp.json`, or `undefined` when the plugin has no `mcp.json`.
+ */
+export function claudeMcpConfig(pluginDir: string): string | undefined {
+  const source = join(pluginDir, "mcp.json");
+  if (!existsSync(source)) return undefined;
+  const { mcpServers = {} } = JSON.parse(readFileSync(source, "utf8")) as { mcpServers?: Record<string, McpServer> };
+  for (const server of Object.values(mcpServers)) {
+    if (server.type === "streamable-http") server.type = "http";
+    if (server.args) server.args = server.args.map(toClaudeVariables);
+    if (server.env) {
+      server.env = Object.fromEntries(Object.entries(server.env).map(([k, v]) => [k, toClaudeVariables(v)]));
+    }
+    if (server.cwd) server.cwd = toClaudeVariables(server.cwd);
+  }
+  return `${JSON.stringify({ mcpServers }, null, 2)}\n`;
+}

@@ -1,12 +1,13 @@
 #!/usr/bin/env bun
 /**
- * Copies `templates/runtime/` into every plugin that ships scripts and
- * registers the runtime hook in the marketplace entry. Runs with `bun` or `pnpx tsx`.
+ * Copies `templates/runtime/` into every plugin that ships scripts, registers
+ * the runtime hook in the marketplace entry and generates `.mcp.json` from
+ * `mcp.json`. Runs with `bun` or `pnpx tsx`.
  */
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { RUNTIME_FILES, entryHooks, listDirs, pluginHasScripts } from "./lib/plugins.ts";
+import { RUNTIME_FILES, claudeMcpConfig, entryHooks, listDirs, pluginHasScripts } from "./lib/plugins.ts";
 
 /**
  * Sync the runtime template into the plugins of the repository at `root`.
@@ -37,6 +38,10 @@ export function syncRuntime(root: string): string[] {
       }
       synced.push(plugin);
     }
+    const mcp = claudeMcpConfig(pluginDir);
+    const mcpPath = join(pluginDir, ".mcp.json");
+    if (mcp) writeFileSync(mcpPath, mcp);
+    else rmSync(mcpPath, { force: true });
     const hooks = entryHooks(root, pluginDir);
     const entry = market?.plugins?.find((p) => p.name === plugin);
     if (entry && hooks) {

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { syncRuntime } from "./sync-runtime.ts";
 import { validate } from "./validate.ts";
 
 const SCHEMA_URL = "https://example.test/plugin.schema.json";
@@ -135,6 +136,26 @@ describe("validate", () => {
     write(".release-please-manifest.json", { "plugins/demo": "0.0.9" });
     const errors = await validate(root, { fetchSchema });
     expect(errors.some((e) => e.includes(".release-please-manifest.json"))).toBe(true);
+  });
+
+  const MCP = { $schema: SCHEMA_URL, mcpServers: { s: { type: "stdio", command: "node", args: ["${PLUGIN_ROOT}/s.js"] } } };
+  const mcpErrors = async () =>
+    (await validate(root, { fetchSchema: async () => ({ type: "object" }) })).filter((e) => e.includes(".mcp.json"));
+
+  test("requires the .mcp.json generated from mcp.json", async () => {
+    makeRepo();
+    write("plugins/demo/mcp.json", MCP);
+    expect(await mcpErrors()).toEqual(["plugins/demo/.mcp.json: missing (run `pnpm sync-runtime`)"]);
+    write("plugins/demo/.mcp.json", MCP);
+    expect(await mcpErrors()).toEqual(["plugins/demo/.mcp.json: differs from mcp.json (run `pnpm sync-runtime`)"]);
+    syncRuntime(root);
+    expect(await mcpErrors()).toEqual([]);
+  });
+
+  test("rejects a .mcp.json without mcp.json", async () => {
+    makeRepo();
+    write("plugins/demo/.mcp.json", { mcpServers: {} });
+    expect(await mcpErrors()).toEqual(["plugins/demo/.mcp.json: has no mcp.json to be generated from (run `pnpm sync-runtime`)"]);
   });
 
   test("validates mcp.json when present", async () => {

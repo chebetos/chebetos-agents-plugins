@@ -12,6 +12,7 @@ import addFormats from "ajv-formats";
 import { parse as parseYaml } from "yaml";
 import {
   RUNTIME_FILES,
+  claudeMcpConfig,
   listDirs,
   pluginHasScripts,
   entryHooks,
@@ -298,6 +299,21 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     }
   }
 
+  function checkClaudeMcp(pluginDir: string): void {
+    const target = join(pluginDir, ".mcp.json");
+    let expected: string | undefined;
+    try {
+      expected = claudeMcpConfig(pluginDir);
+    } catch {
+      return;
+    }
+    const actual = existsSync(target) ? readFileSync(target, "utf8") : undefined;
+    if (expected === actual) return;
+    const problem =
+      expected === undefined ? "has no mcp.json to be generated from" : actual === undefined ? "missing" : "differs from mcp.json";
+    errors.push(`${rel(target)}: ${problem} (run \`pnpm sync-runtime\`)`);
+  }
+
   const pluginsDir = join(root, "plugins");
   const plugins = listDirs(pluginsDir).filter((p) => existsSync(join(pluginsDir, p, "plugin.json")));
 
@@ -305,6 +321,7 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     const dir = join(pluginsDir, plugin);
     await checkManifest(join(dir, "plugin.json"));
     if (existsSync(join(dir, "mcp.json"))) await checkManifest(join(dir, "mcp.json"));
+    checkClaudeMcp(dir);
     for (const skill of listDirs(join(dir, "skills"))) {
       const skillFile = join(dir, "skills", skill, "SKILL.md");
       if (!existsSync(skillFile)) {
