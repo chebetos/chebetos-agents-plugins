@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { build, hostTarget } from "./build.ts";
@@ -47,6 +47,16 @@ describe("build", () => {
     const dir = untar(js as string);
     const run = Bun.spawnSync(["node", join(dir, "skills/demo/scripts/hi.js"), "x"]);
     expect(run.stdout.toString().trim()).toBe("hi x");
+  });
+
+  test("builds a js bundle with an empty skills directory for a plugin without scripts", async () => {
+    write("plugins/demo/plugin.json", '{"name":"demo","version":"1.0.0"}');
+    write("plugins/demo/skills/demo/SKILL.md", "---\nname: demo\ndescription: x\n---\n");
+    const assets = await build(root, "demo", { targets: [] });
+    expect(assets.map((a) => a.split("/").pop()).sort()).toEqual(["SHA256SUMS", "demo-1.0.0-js.tar.gz"]);
+    const dir = untar(assets.find((a) => a.endsWith("-js.tar.gz")) as string);
+    expect(statSync(join(dir, "skills")).isDirectory()).toBe(true);
+    expect(readdirSync(join(dir, "skills"))).toEqual([]);
   });
 
   test("builds no native archive when no script opts in", async () => {
