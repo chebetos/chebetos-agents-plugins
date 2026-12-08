@@ -18,7 +18,7 @@ Preferences that resolve conflicts between Sources, with Reference skills or wit
 - Decided by: user
 - Conflict: C6. With `--no-llm` SkillSpector keeps file contents local but still sends declared dependency names and versions to api.osv.dev [tool-skillspector Trust model and data egress].
 - Options: Accept and record; CI only; do not use it.
-- Chosen: Accept and record. Keep `--no-llm` in CI and local runs; never define OPENAI_API_KEY in that environment; `check-runner` asks before running it.
+- Chosen: Accept and record. Keep `--no-llm` in CI and local runs; never define OPENAI_API_KEY in that environment; `check-runner` asks before running it (this last point is replaced by D10).
 - Why: Only names and versions leave the machine, never content.
 - Scope: plugin-authoring
 
@@ -29,7 +29,7 @@ Preferences that resolve conflicts between Sources, with Reference skills or wit
 - Conflict: First CI run. `--recursive` over `plugins/` scanned it as one skill (score above 50, exit 1), and `--baseline` is rejected together with `--recursive` [tool-skillspector Recursive Collection Scanning; local run].
 - Options: Scan each skill separately with a glob baseline; Raise the threshold; Drop SkillSpector from CI.
 - Chosen: One scan per skill (a matrix in CI) with `--baseline .github/skillspector-baseline.yaml`, glob rules with a required `reason`, kept outside the skills because a baseline inside the scanned skill is ignored.
-- Why: The only findings above the threshold were in this library's own text, which quotes antipatterns such as `curl | bash`. Suppress them by rule and path, so new findings still fail the job.
+- Why: The only findings above the threshold were in this library's own text, which quotes antipatterns such as `curl | bash`. Suppress them by rule and path, so new findings stay visible; the job fails only when the score of a skill is above 50.
 - Scope: plugin-authoring
 
 ## D6: Platform docs and specs win over house conventions
@@ -61,3 +61,13 @@ Preferences that resolve conflicts between Sources, with Reference skills or wit
 - Chosen: Skill names need no gerund form; cap a subagent body near 500 lines like SKILL.md; prefer a positive instruction with its reason, and keep a prohibition only for a hard safety limit.
 - Why: Chosen by default, not asked. Revisit if the user has a preference.
 - Scope: all
+
+## D10: `check-runner` runs SkillSpector without asking; its guard fixes the command
+
+- Date: 2026-12-08
+- Decided by: user
+- Conflict: D2 says `check-runner` asks before running SkillSpector, but no step asks and a subagent cannot ask the user.
+- Options: Correct the text; add a question to the review flow before launching `check-runner`.
+- Chosen: Correct the text. The guard of `check-runner` accepts only `skillspector scan` with `--no-llm`, `--baseline .github/skillspector-baseline.yaml`, the path of one skill and `OPENAI_API_KEY` unset. The rest of D2 stands.
+- Why: The limits that protect the content are enforced by the guard; D2 already accepted the osv.dev lookup.
+- Scope: plugin-authoring

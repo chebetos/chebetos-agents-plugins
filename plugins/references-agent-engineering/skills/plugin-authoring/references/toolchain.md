@@ -79,7 +79,7 @@ pnpx skill-check@<version> check --no-security-scan --no-installs .
 - It scans skills and MCP servers; hooks, subagent files and `plugin.json` are not listed as inputs [tool-skillspector Coverage].
 - Network, default: file contents go to the active LLM provider (`nv_build` by default), including a provider selected through credentials in the environment. An `OPENAI_API_KEY` in the environment may route content to OpenAI even when the default provider is not configured [tool-skillspector Trust model and data egress, Doubts].
 - Network, `--no-llm`: contents stay local, but rule SC4 still queries `api.osv.dev` over HTTPS with the dependency names and versions the skill declares, in one batch, cached for one hour, and falls back to a bundled list when unreachable. Remote targets and `--inspect-dependencies` also use the network [tool-skillspector Trust model and data egress, Live Vulnerability Lookups]. `--no-llm` keeps contents local; it is not an offline mode, so never call a SkillSpector run offline.
-- Decision D2 (made by the user): accept the OSV lookup. Keep `--no-llm` in CI and local runs; never define `OPENAI_API_KEY` in that environment; `check-runner` asks before running it. Only names and versions leave the machine, never content. Revisit for a private repository, where even dependency names may be sensitive.
+- Decision D2 (made by the user): accept the OSV lookup. Keep `--no-llm` in CI and local runs; never define `OPENAI_API_KEY` in that environment. `check-runner` does not ask: its guard accepts only the run with `--no-llm`, `--baseline`, one skill path and `OPENAI_API_KEY` unset (decision D10). Only names and versions leave the machine, never content. Revisit for a private repository, where even dependency names may be sensitive.
 - Install from a Git commit, not from PyPI (no PyPI path is documented), on Python 3.12 or 3.13 for prebuilt YARA wheels [tool-skillspector Installation].
 - Exit code 0 covers score 50 or lower, so CAUTION passes. In CI consider `--fail-on-incomplete`; `--recursive` stops at 32 skills unless `--max-skills` is raised [tool-skillspector Exit codes, Recursive Collection Scanning].
 - `--baseline` is rejected with `--recursive`: scan each skill on its own, with the baseline stored outside the skill (decision D9). Scanning a directory that is not a skill collection reads it as one skill and adds up the risk.
@@ -87,7 +87,7 @@ pnpx skill-check@<version> check --no-security-scan --no-installs .
 
 ```bash
 uv tool install --python 3.13 "git+https://github.com/NVIDIA/skillspector.git@<commit-sha>"
-skillspector scan plugins --recursive --no-llm
+env -u OPENAI_API_KEY skillspector scan plugins/<plugin>/skills/<skill> --no-llm --baseline .github/skillspector-baseline.yaml
 ```
 
 ### gitleaks
