@@ -34,7 +34,7 @@ Run each one exactly as written, one per call, with `${path}` replaced. Nothing 
 - Never chain commands, redirect output, or add flags; the guard blocks them.
 - If a tool is not installed, record `not installed` and go on. Do not install anything.
 - If a call is blocked, record `blocked` with the reason and go on.
-- SkillSpector scans one skill: run it only when the caller says `path` is a skill directory (it has a `SKILL.md`); for a plugin or the repo record `skipped: pass a skill path`.
+- SkillSpector scans one skill: run it only when `path` has the form `plugins/${plugin}/skills/${skill}`; otherwise record `skipped: pass a skill path`.
 - SkillSpector and skill-check run only in the forms above: SkillSpector keeps file contents local with `--no-llm`, and skill-check skips its external security scan.
 
 ## Output
