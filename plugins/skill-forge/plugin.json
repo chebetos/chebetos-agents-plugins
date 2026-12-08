@@ -1,11 +1,19 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "skill-forge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Write, review and update skills, and research topics into reference libraries that other skills and subagents can consult.",
-  "author": { "name": "chebetos", "url": "https://github.com/chebetos" },
+  "author": {
+    "name": "chebetos",
+    "url": "https://github.com/chebetos"
+  },
   "homepage": "https://github.com/chebetos/chebetos-agents-plugins/tree/main/plugins/skill-forge",
   "repository": "https://github.com/chebetos/chebetos-agents-plugins",
   "license": "Apache-2.0",
-  "keywords": ["skills", "authoring", "review", "reference-library"]
+  "keywords": [
+    "skills",
+    "authoring",
+    "review",
+    "reference-library"
+  ]
 }
