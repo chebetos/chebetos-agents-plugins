@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.1](https://github.com/chebetos/chebetos-agents-plugins/compare/skill-forge-v0.2.0...skill-forge-v0.2.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* check-runner baseline scan, hello quoting and run.sh docs ([50d7e24](https://github.com/chebetos/chebetos-agents-plugins/commit/50d7e244111c0b4ddfb98287da64e3f43221ea88))
+* **skill-forge:** let check-runner scan a skill with the SkillSpector baseline ([c268cc3](https://github.com/chebetos/chebetos-agents-plugins/commit/c268cc33383d13dbd51034cf5fb0a56f702447ba))
+* **skill-forge:** restrict the check-runner SkillSpector scan to a skill directory ([f9e8fcf](https://github.com/chebetos/chebetos-agents-plugins/commit/f9e8fcf60d5239492e6eb7cba4d69e2f308c07e7))
+
 ## [0.2.0](https://github.com/chebetos/chebetos-agents-plugins/compare/skill-forge-v0.1.0...skill-forge-v0.2.0) (2026-12-08)
 
 

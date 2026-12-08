@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "skill-forge",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Write, review and update skills, and research topics into reference libraries that other skills and subagents can consult.",
   "author": {
     "name": "chebetos",
