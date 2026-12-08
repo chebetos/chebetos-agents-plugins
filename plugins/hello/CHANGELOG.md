@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/chebetos/chebetos-agents-plugins/compare/hello-v0.2.0...hello-v0.2.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* check-runner baseline scan, hello quoting and run.sh docs ([50d7e24](https://github.com/chebetos/chebetos-agents-plugins/commit/50d7e244111c0b4ddfb98287da64e3f43221ea88))
+* **hello:** pass the name to run.sh as one quoted argument ([51c8069](https://github.com/chebetos/chebetos-agents-plugins/commit/51c8069a25b26947c86487578671796896401d45))
+
 ## [0.2.0](https://github.com/chebetos/chebetos-agents-plugins/compare/hello-v0.1.0...hello-v0.2.0) (2026-12-08)
 
 
