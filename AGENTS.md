@@ -2,6 +2,7 @@
 
 Marketplace of agent plugins (skills, subagents, MCP servers) for daily engineering work.
 Plugins follow the open Agent Plugins standard; Claude Code and APM consume them from this repo.
+This file is the primary source of the instructions: `CLAUDE.md` only imports it (`@AGENTS.md`), so edit them here.
 
 ## References
 
@@ -43,7 +44,8 @@ plugins/<name>/
   skills/init/, scripts/run.sh,
   com.claude-code/hooks/hooks.json  # runtime files, copied from templates/runtime/ (do not edit)
 templates/runtime/                # canonical init skill, run.sh and SessionStart hook
-scripts/                          # validate.ts, build.ts, sync-runtime.ts, lib/
+scripts/                          # validate.ts, build.ts, sync-runtime.ts, filter-sarif.ts, lib/
+tests/plugins/<name>/<skill>/     # tests of skill scripts, outside the skill so they are not installed
 release-please-config.json        # per-plugin release configuration
 .github/workflows/                # ci.yml, release-please.yml
 ```
@@ -73,6 +75,7 @@ claude plugin validate ./plugins/<name>
   Python stays allowed in skills when TypeScript does not fit: `python3` with the stdlib only, or `uv run --script` (PEP 723).
 - A skill with scripts has its own `package.json` and `pnpm-lock.yaml` (pnpm workspace, one lockfile per package).
   Entrypoints are `skills/${skill}/scripts/*.ts`; each exports `main(argv)` and calls it under `if (import.meta.main)`.
+- Tests of skill scripts live in `tests/plugins/${plugin}/${skill}/`, never inside the skill: installed plugins ship every file.
 - Skills call scripts through `${CLAUDE_PLUGIN_ROOT}/scripts/run.sh ${skill} ${script} [args]`, never directly.
   The plugin name is not an argument (`run.sh` reads it from its plugin's `plugin.json`): `run.sh consult-reference list-references`.
 - Users install the runtime once per plugin version with `/${plugin}:init`, in one of three modes:
@@ -99,6 +102,7 @@ claude plugin validate ./plugins/<name>
 - `agent-sh/agnix` takes `version: v${x.y.z}` (with the `v`); without it the action rejects the version.
 - Pin dependencies, CLI tools and GitHub Actions to exact versions at least 5 days old; actions are pinned by commit SHA with the tag in a comment.
 - After touching `templates/runtime/` run `pnpm sync-runtime`, otherwise `pnpm validate` fails on the plugin copies.
+- SkillSpector marks baseline findings as `suppressions` in SARIF, but code scanning still opens them; CI removes them with `scripts/filter-sarif.ts` before the upload.
 - Before linting Markdown run `prettier --write` and `rumdl fmt`; `markdownlint` reports MD013 on long lines that already existed, ignore it.
 
 ## Adding a plugin
@@ -134,4 +138,6 @@ claude plugin validate ./plugins/<name>
 - Conventional Commits, scope = plugin name (`feat(hello): ...`, `fix(hello): ...`); repo-wide changes use no scope or `chore`.
 - Do not edit `version` fields or `CHANGELOG.md` by hand: the release workflow bumps the plugin and the marketplace.
 - `HISTORY.md` inside a Reference skill is written by the research skill and is the exception to "do not edit by hand"; never name it `CHANGELOG.md`.
+- Pull request titles carry no `fix:`/`feat:` prefix: release-please also reads the merge commit and would list the change twice.
+- release-please uses the `RELEASE_PLEASE_TOKEN` secret so that its pull requests run `ci` (pull requests opened with `GITHUB_TOKEN` trigger no workflows). It is a fine-grained PAT limited to this repository, with read and write on Contents, Issues and Pull requests. It expires: renew it, or delete the secret to fall back to `GITHUB_TOKEN`.
 - Keep commits atomic; never commit secrets or internal/corporate URLs.
