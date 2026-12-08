@@ -268,7 +268,8 @@ describe("runtime checks", () => {
     makeRepo();
     cpSync(TEMPLATES, join(root, "templates"), { recursive: true });
     cpSync(join(TEMPLATES, "runtime"), join(root, "plugins/demo"), { recursive: true });
-    write("plugins/demo/skills/demo/scripts/hi.ts", "export {};\n");
+    write("plugins/demo/skills/demo/scripts/hi.ts", 'import "./hi.schema.ts";\n');
+    write("plugins/demo/skills/demo/scripts/hi.schema.ts", "export {};\n");
     write("plugins/demo/skills/demo/package.json", { name: "demo-skill", private: true });
     write("plugins/demo/skills/demo/pnpm-lock.yaml", "lockfileVersion: '9.0'\n");
     write(".claude-plugin/marketplace.json", {
@@ -296,6 +297,20 @@ describe("runtime checks", () => {
     rmSync(join(root, "plugins/demo/skills/demo/pnpm-lock.yaml"));
     const errors = await validate(root, { fetchSchema });
     expect(errors.some((e) => e.includes("pnpm-lock.yaml"))).toBe(true);
+  });
+
+  test("requires a schema module for every entrypoint", async () => {
+    makeRuntimeRepo();
+    rmSync(join(root, "plugins/demo/skills/demo/scripts/hi.schema.ts"));
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("hi.ts") && e.includes("hi.schema.ts"))).toBe(true);
+  });
+
+  test("requires the entrypoint to import its schema module", async () => {
+    makeRuntimeRepo();
+    write("plugins/demo/skills/demo/scripts/hi.ts", "// ./hi.schema.ts\nexport {};\n");
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("hi.ts") && e.includes("import"))).toBe(true);
   });
 
   test("requires the runtime files", async () => {

@@ -69,6 +69,11 @@ function isLocal(target: string): boolean {
   return !/^([a-z][a-z0-9+.-]*:|#)/i.test(target);
 }
 
+function importsModule(source: string, specifier: string): boolean {
+  const escaped = specifier.replace(/[.]/g, "\\.");
+  return new RegExp(`^\\s*(?:import\\s+|(?:import[^"']*|\\})\\s*from\\s+)["']${escaped}["']`, "m").test(source);
+}
+
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
 }
@@ -275,6 +280,15 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
       for (const file of ["package.json", "pnpm-lock.yaml"]) {
         if (!existsSync(join(skillDir, file))) {
           errors.push(`${rel(skillDir)}: has scripts but no ${file}`);
+        }
+      }
+      for (const name of entrypoints) {
+        const file = join(skillDir, "scripts", `${name}.ts`);
+        const schema = `./${name}.schema.ts`;
+        if (!existsSync(join(skillDir, "scripts", schema))) {
+          errors.push(`${rel(file)}: needs ${name}.schema.ts to validate its external data (ADR 0015)`);
+        } else if (!importsModule(readFileSync(file, "utf8"), schema)) {
+          errors.push(`${rel(file)}: must import ${schema}`);
         }
       }
       for (const name of skillNativeScripts(skillDir)) {
