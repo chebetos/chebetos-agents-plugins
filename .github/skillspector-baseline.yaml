@@ -25,3 +25,6 @@ rules:
   - id: "EA2"
     path: "*.md"
     reason: "Library text on decisions and defaults; the skill takes no autonomous action."
+  - id: "SC2"
+    path: "DECISIONS.md"
+    reason: "Decision record that quotes curl-pipe-shell as an antipattern."
