@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { syncRuntime } from "./sync-runtime.ts";
 import { validate } from "./validate.ts";
 
 const SCHEMA_URL = "https://example.test/plugin.schema.json";
@@ -135,6 +136,79 @@ describe("validate", () => {
     write(".release-please-manifest.json", { "plugins/demo": "0.0.9" });
     const errors = await validate(root, { fetchSchema });
     expect(errors.some((e) => e.includes(".release-please-manifest.json"))).toBe(true);
+  });
+
+  const MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+  const stdio = (server: object) => ({
+    $schema: MCP_SCHEMA,
+    mcpServers: { s: { type: "stdio", command: "node", ...server } },
+  });
+  const MCP = stdio({ args: ["${PLUGIN_ROOT}/s.js"] });
+  const anySchema = async (url: string) => (url === SCHEMA_URL ? PLUGIN_SCHEMA : { type: "object" });
+  const mcpErrors = async () => validate(root, { fetchSchema: anySchema });
+  const sourceErrors = async (source: unknown) => {
+    makeRepo();
+    write("plugins/demo/mcp.json", source);
+    syncRuntime(root);
+    return mcpErrors();
+  };
+
+  test.each([
+    ["a command with a path", { command: "bin/s" }, '"command"'],
+    ["an absolute command", { command: "/usr/bin/s" }, '"command"'],
+    ["a command that leaves the plugin", { command: "./../s" }, ".."],
+    ["a relative cwd without ./", { cwd: "data" }, '"cwd"'],
+    ["a cwd that leaves the plugin", { cwd: "${PLUGIN_ROOT}/../x" }, ".."],
+    ["a variable in command", { command: "${PLUGIN_ROOT}" }, "variables"],
+    ["another variable in args", { args: ["${HOME}"] }, "variables"],
+    ["another variable in env", { env: { A: "${TOKEN:-x}" } }, "variables"],
+    ["a variable in url", { type: "sse", command: undefined, url: "https://x.test/${PLUGIN_ROOT}" }, "variables"],
+    ["a variable in headers", { type: "sse", command: undefined, headers: { A: "${TOKEN}" } }, "variables"],
+  ])("rejects %s in mcp.json", async (_, server, text) => {
+    const errors = await sourceErrors(stdio(server));
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.every((e) => e.startsWith('plugins/demo/mcp.json: server "s"'))).toBe(true);
+    expect(errors.join("\n")).toContain(text);
+  });
+
+  test.each([
+    { command: "./bin/s", cwd: "./data" },
+    { cwd: "${PLUGIN_DATA}" },
+    { cwd: "${PLUGIN_ROOT}/a", env: { A: "${PLUGIN_DATA}/b" } },
+  ])("accepts %o in mcp.json", async (server) => {
+    expect(await sourceErrors(stdio(server))).toEqual([]);
+  });
+
+  test("requires the canonical $schema in mcp.json", async () => {
+    const errors = await sourceErrors({ ...MCP, $schema: "https://example.test/other.json" });
+    expect(errors).toEqual([`plugins/demo/mcp.json: "$schema" must be ${MCP_SCHEMA}`]);
+  });
+
+  test.each(["{", { $schema: MCP_SCHEMA, mcpServers: null }])(
+    "reports an mcp.json it cannot translate: %o",
+    async (source) => {
+      makeRepo();
+      write("plugins/demo/mcp.json", source);
+      write("plugins/demo/.mcp.json", { mcpServers: {} });
+      const errors = await mcpErrors();
+      expect(errors.some((e) => e.startsWith("plugins/demo/mcp.json: cannot be translated"))).toBe(true);
+    },
+  );
+
+  test("requires the .mcp.json generated from mcp.json", async () => {
+    makeRepo();
+    write("plugins/demo/mcp.json", MCP);
+    expect(await mcpErrors()).toEqual(["plugins/demo/.mcp.json: missing (run `pnpm sync-runtime`)"]);
+    write("plugins/demo/.mcp.json", MCP);
+    expect(await mcpErrors()).toEqual(["plugins/demo/.mcp.json: differs from mcp.json (run `pnpm sync-runtime`)"]);
+    syncRuntime(root);
+    expect(await mcpErrors()).toEqual([]);
+  });
+
+  test("rejects a .mcp.json without mcp.json", async () => {
+    makeRepo();
+    write("plugins/demo/.mcp.json", { mcpServers: {} });
+    expect(await mcpErrors()).toEqual(["plugins/demo/.mcp.json: has no mcp.json to be generated from (run `pnpm sync-runtime`)"]);
   });
 
   test("validates mcp.json when present", async () => {
