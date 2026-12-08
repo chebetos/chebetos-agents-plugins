@@ -26,3 +26,8 @@ Three questions answered through the consult-reference flow by a read-only agent
 
 - Documents: toolchain.md notes that `--baseline` and `--recursive` exclude each other; DECISIONS.md adds D9.
 - Notes: the SkillSpector findings on this library are false positives in text that quotes antipatterns; no Source changed.
+
+## 2026-12-08: SkillSpector command and D2
+
+- Documents: the toolchain.md example scans one skill with the baseline instead of `--recursive`; D10 replaces the "asks before running" point of D2; D9 now says when the job fails.
+- Notes: corrections against the repository's guard and CI; no Source changed.
