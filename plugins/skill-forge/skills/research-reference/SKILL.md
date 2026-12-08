@@ -12,7 +12,7 @@ Rules that hold for every step:
 
 - Synthesis with citation only. Never copy a Source, and never commit a PDF or EPUB (ADR 0011).
 - One question at a time, each with your recommended answer.
-- Staging lives in `${CLAUDE_PLUGIN_DATA}/staging/${topic}/`, outside git.
+- Staging, `${staging}` below and in the references, is `${CLAUDE_PLUGIN_DATA}/staging/${topic}/`, outside git.
 
 ## 1. Mode and destination
 

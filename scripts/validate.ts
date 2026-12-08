@@ -37,6 +37,7 @@ const AGENT_COLORS = ["red", "blue", "green", "yellow", "purple", "orange", "pin
 const AGENT_DIR = "com.claude-code/agents";
 const IGNORED_AGENT_FIELDS = ["hooks", "permissionMode", "mcpServers"];
 const REFERENCE_FILES = ["SOURCES.md", "DECISIONS.md", "HISTORY.md"];
+const PLUGIN_VARIABLE = /\$\{CLAUDE_PLUGIN_(?:ROOT|DATA)\}/;
 const RUNTIME_CALL_WITHOUT_DATA =
   /(?:scripts\/run\.sh|init\.sh)[ \t]+(?!--data "\$\{CLAUDE_PLUGIN_DATA\}"|--detect|--check)[^\s`]/;
 const LINK = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
@@ -205,7 +206,14 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     }
 
     const meta = fm.metadata as { kind?: unknown } | null | undefined;
-    if (meta?.kind !== "reference") return;
+    if (meta?.kind !== "reference") {
+      for (const doc of docs) {
+        if (PLUGIN_VARIABLE.test(readFileSync(doc, "utf8"))) {
+          errors.push(`${rel(doc)}: plugin variables stay literal outside SKILL.md; name the value there`);
+        }
+      }
+      return;
+    }
     const skillFile = join(skillDir, "SKILL.md");
     if (fm["disable-model-invocation"] !== true) {
       errors.push(`${rel(skillFile)}: reference skills require disable-model-invocation: true`);

@@ -93,6 +93,26 @@ describe("validate", () => {
     expect(await validate(root, { fetchSchema })).toEqual([]);
   });
 
+  test("rejects plugin variables in the references of a skill that is not a Reference skill", async () => {
+    makeRepo();
+    for (const variable of ["${CLAUDE_PLUGIN_ROOT}", "${CLAUDE_PLUGIN_DATA}"]) {
+      write("plugins/demo/skills/demo/references/a.md", `Write to ${variable}/staging.\n`);
+      const errors = await validate(root, { fetchSchema });
+      expect(errors.some((e) => e.includes("references/a.md") && e.includes("literal"))).toBe(true);
+    }
+  });
+
+  test("allows a Reference skill to document the plugin variables", async () => {
+    makeRepo();
+    write(
+      "plugins/demo/skills/demo/SKILL.md",
+      "---\nname: demo\ndescription: D.\ndisable-model-invocation: true\nmetadata:\n  kind: reference\n---\nRead [a](references/a.md) when asking about variables.\n",
+    );
+    for (const file of ["SOURCES.md", "DECISIONS.md", "HISTORY.md"]) write(`plugins/demo/skills/demo/${file}`, "x\n");
+    write("plugins/demo/skills/demo/references/a.md", "`${CLAUDE_PLUGIN_DATA}` keeps state.\n");
+    expect(await validate(root, { fetchSchema })).toEqual([]);
+  });
+
   test("rejects a skill name that differs from its directory", async () => {
     makeRepo();
     write(
