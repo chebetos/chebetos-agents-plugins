@@ -11,7 +11,7 @@
       "name": "hello",
       "source": "./plugins/hello",
       "description": "Example plugin used to validate the marketplace structure and release pipeline. Safe to delete.",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "category": "example",
       "hooks": {
         "SessionStart": [
@@ -30,7 +30,7 @@
       "name": "skill-forge",
       "source": "./plugins/skill-forge",
       "description": "Write, review and update skills, and research topics into reference libraries other skills can consult.",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "category": "skill-authoring",
       "agents": [
         "./com.claude-code/agents/check-runner.md",
@@ -68,7 +68,7 @@
       "name": "references-agent-engineering",
       "source": "./plugins/references-agent-engineering",
       "description": "Reference skills on authoring skills, subagents and plugins, for other skills and subagents to consult.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "category": "skill-authoring"
     },
     {

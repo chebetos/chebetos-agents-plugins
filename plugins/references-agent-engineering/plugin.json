@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "references-agent-engineering",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Reference skills on authoring skills, subagents and plugins, for other skills and subagents to consult.",
   "author": {
     "name": "chebetos",
