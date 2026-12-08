@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
@@ -152,6 +152,17 @@ describe("js mode", () => {
     expect(res.code).not.toBe(0);
     expect(res.err.toLowerCase()).toContain("checksum");
     expect((await run("--check")).out).toContain("init");
+  });
+
+  test("replaces the previous runtime when init is repeated", async () => {
+    await makeTarball("demo-1.0.0-js.tar.gz", { "skills/demo/scripts/hi.js": "console.log('hi')" });
+    const base = publish();
+    expect((await init(base, "js")).code).toBe(0);
+    const stale = join(data, "runtime/1.0.0/skills/demo/scripts/stale.js");
+    write(stale, "");
+    expect((await init(base, "js")).code).toBe(0);
+    expect(existsSync(stale)).toBe(false);
+    expect((await run("demo", "hi")).out.trim()).toBe("hi");
   });
 
   test("refuses to run after a plugin update until init is repeated", async () => {
