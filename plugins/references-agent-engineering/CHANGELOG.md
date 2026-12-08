@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/chebetos/chebetos-agents-plugins/compare/references-agent-engineering-v0.2.0...references-agent-engineering-v0.2.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **references-agent-engineering:** correct the SkillSpector command and the D2 prompt claim ([a00fd36](https://github.com/chebetos/chebetos-agents-plugins/commit/a00fd364ffca4853fcecaf7efd5fda92580bf6d0))
+
 ## [0.2.0](https://github.com/chebetos/chebetos-agents-plugins/compare/references-agent-engineering-v0.1.0...references-agent-engineering-v0.2.0) (2026-12-08)
 
 
