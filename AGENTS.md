@@ -58,7 +58,7 @@ release-please-config.json        # per-plugin release configuration
 
 ```bash
 pnpm install                      # root and skill dependencies (pnpm workspace)
-pnpm validate                     # manifests, SKILL.md, marketplace, release-please, runtime copies
+pnpm validate                     # manifests, SKILL.md, marketplace, release-please, runtime copies, mcp.json
 pnpm typecheck && pnpm test       # tsc and bun test
 pnpm build <plugin>               # release assets in dist/<plugin>/ (needs bun)
 bun test scripts/<file>.test.ts   # one test file
@@ -113,6 +113,7 @@ claude plugin validate ./plugins/<name>
 1. Create `plugins/<name>/plugin.json` (name 1-64 chars, `a-z0-9.-`, no `--`/`..`) with `version: "0.1.0"`.
 2. Add skills under `plugins/<name>/skills/<skill>/SKILL.md` (Agent Skills spec).
 3. If a skill has scripts, add `scripts/*.ts`, `package.json` and run `pnpm install`; then run `pnpm sync-runtime`.
+   Run it too after adding `mcp.json`.
 4. Add an entry to `.claude-plugin/marketplace.json` (`name` equal to `plugin.json` name, `source: "./plugins/<name>"`, same `version`).
 5. Register the package in `release-please-config.json` and `.release-please-manifest.json`.
 6. Run `pnpm validate`, `pnpm typecheck`, `pnpm test`, `pnpm lint:agents` and the `claude plugin validate` commands.

@@ -118,30 +118,91 @@ export function pluginHasScripts(pluginDir: string): boolean {
 
 interface McpServer {
   type?: string;
+  command?: string;
   args?: string[];
   env?: Record<string, string>;
   cwd?: string;
+  url?: string;
+  headers?: Record<string, string>;
 }
 
-const toClaudeVariables = (value: string): string => value.replace(/\$\{PLUGIN_(ROOT|DATA)\}/g, "${CLAUDE_PLUGIN_$1}");
+interface McpFile {
+  $schema?: string;
+  mcpServers?: Record<string, McpServer>;
+}
+
+const MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+const STANDARD_VARIABLE = /\$\{PLUGIN_(ROOT|DATA)\}/g;
+const IN_DIRECTORY = ["-c", 'cd "$1" && shift && exec "$@"', "sh"];
+
+const toClaudeVariables = (value: string): string => value.replace(STANDARD_VARIABLE, "${CLAUDE_PLUGIN_$1}");
+const toClaudePath = (path: string): string => toClaudeVariables(path.replace(/^\.\//, "${PLUGIN_ROOT}/"));
+
+function readMcp(pluginDir: string): McpFile | undefined {
+  const source = join(pluginDir, "mcp.json");
+  if (!existsSync(source)) return undefined;
+  try {
+    return JSON.parse(readFileSync(source, "utf8")) as McpFile;
+  } catch (error) {
+    throw new Error(`${source}: invalid JSON: ${(error as Error).message}`);
+  }
+}
+
+function toClaudeServer(server: McpServer): McpServer {
+  const { cwd, ...rest } = server;
+  if (rest.type === "streamable-http") rest.type = "http";
+  if (rest.type !== "stdio") return rest;
+  const directory = toClaudePath(cwd ?? "${PLUGIN_ROOT}");
+  const command = toClaudePath(rest.command ?? "");
+  const env = Object.entries(rest.env ?? {}).map(([key, value]) => [key, toClaudeVariables(value)]);
+  return {
+    ...rest,
+    command: "sh",
+    args: [...IN_DIRECTORY, directory, command, ...(rest.args ?? []).map(toClaudeVariables)],
+    env: { ...Object.fromEntries(env), PLUGIN_ROOT: "${CLAUDE_PLUGIN_ROOT}", PLUGIN_DATA: "${CLAUDE_PLUGIN_DATA}" },
+  };
+}
 
 /**
  * Translate the standard `mcp.json` of a plugin into the `.mcp.json` Claude Code reads.
  *
  * @param pluginDir Plugin directory.
  * @returns The content of `.mcp.json`, or `undefined` when the plugin has no `mcp.json`.
+ * @throws Error when `mcp.json` is not valid JSON or has no server map.
  */
 export function claudeMcpConfig(pluginDir: string): string | undefined {
-  const source = join(pluginDir, "mcp.json");
-  if (!existsSync(source)) return undefined;
-  const { mcpServers = {} } = JSON.parse(readFileSync(source, "utf8")) as { mcpServers?: Record<string, McpServer> };
-  for (const server of Object.values(mcpServers)) {
-    if (server.type === "streamable-http") server.type = "http";
-    if (server.args) server.args = server.args.map(toClaudeVariables);
-    if (server.env) {
-      server.env = Object.fromEntries(Object.entries(server.env).map(([k, v]) => [k, toClaudeVariables(v)]));
+  const source = readMcp(pluginDir);
+  if (!source) return undefined;
+  const { mcpServers = {} } = source;
+  const servers = Object.entries(mcpServers).map(([name, server]) => [name, toClaudeServer(server)]);
+  return `${JSON.stringify({ mcpServers: Object.fromEntries(servers) }, null, 2)}\n`;
+}
+
+/**
+ * Check the rules of the standard that the translation relies on.
+ *
+ * @param pluginDir Plugin directory.
+ * @returns One message per broken rule; empty when there is no `mcp.json`.
+ * @throws Error when `mcp.json` cannot be read as a server map.
+ */
+export function mcpProblems(pluginDir: string): string[] {
+  const source = readMcp(pluginDir);
+  if (!source) return [];
+  const problems: string[] = [];
+  if (source.$schema !== MCP_SCHEMA) problems.push(`"$schema" must be ${MCP_SCHEMA}`);
+  for (const [name, server] of Object.entries(source.mcpServers ?? {})) {
+    const fail = (message: string) => problems.push(`server "${name}": ${message}`);
+    const { command, cwd, url, headers = {}, args = [], env = {} } = server;
+    if (command?.includes("/") && !command.startsWith("./")) fail('"command" must be a bare name or start with ./');
+    if (cwd !== undefined && !/^(\.\/|\$\{PLUGIN_(ROOT|DATA)\}(\/|$))/.test(cwd)) {
+      fail('"cwd" must start with ./, ${PLUGIN_ROOT} or ${PLUGIN_DATA}');
     }
-    if (server.cwd) server.cwd = toClaudeVariables(server.cwd);
+    if ([command, cwd].some((path) => path?.split("/").includes(".."))) fail('"command" and "cwd" must not contain ..');
+    const literal = [command, url, ...Object.values(headers)];
+    const expandable = [cwd, ...args, ...Object.values(env)].map((value) => value?.replace(STANDARD_VARIABLE, ""));
+    if ([...literal, ...expandable].some((value) => value?.includes("${"))) {
+      fail("variables: only ${PLUGIN_ROOT} and ${PLUGIN_DATA}, and only in args, env and cwd");
+    }
   }
-  return `${JSON.stringify({ mcpServers }, null, 2)}\n`;
+  return problems;
 }

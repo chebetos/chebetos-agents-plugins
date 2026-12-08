@@ -13,6 +13,7 @@ import { parse as parseYaml } from "yaml";
 import {
   RUNTIME_FILES,
   claudeMcpConfig,
+  mcpProblems,
   listDirs,
   pluginHasScripts,
   entryHooks,
@@ -300,17 +301,21 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
   }
 
   function checkClaudeMcp(pluginDir: string): void {
+    const source = join(pluginDir, "mcp.json");
     const target = join(pluginDir, ".mcp.json");
     let expected: string | undefined;
     try {
+      for (const problem of mcpProblems(pluginDir)) errors.push(`${rel(source)}: ${problem}`);
       expected = claudeMcpConfig(pluginDir);
-    } catch {
+    } catch (error) {
+      errors.push(`${rel(source)}: cannot be translated (${(error as Error).message})`);
       return;
     }
     const actual = existsSync(target) ? readFileSync(target, "utf8") : undefined;
     if (expected === actual) return;
-    const problem =
-      expected === undefined ? "has no mcp.json to be generated from" : actual === undefined ? "missing" : "differs from mcp.json";
+    let problem = "differs from mcp.json";
+    if (expected === undefined) problem = "has no mcp.json to be generated from";
+    else if (actual === undefined) problem = "missing";
     errors.push(`${rel(target)}: ${problem} (run \`pnpm sync-runtime\`)`);
   }
 

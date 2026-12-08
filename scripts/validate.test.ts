@@ -138,9 +138,62 @@ describe("validate", () => {
     expect(errors.some((e) => e.includes(".release-please-manifest.json"))).toBe(true);
   });
 
-  const MCP = { $schema: SCHEMA_URL, mcpServers: { s: { type: "stdio", command: "node", args: ["${PLUGIN_ROOT}/s.js"] } } };
-  const mcpErrors = async () =>
-    (await validate(root, { fetchSchema: async () => ({ type: "object" }) })).filter((e) => e.includes(".mcp.json"));
+  const MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+  const stdio = (server: object) => ({
+    $schema: MCP_SCHEMA,
+    mcpServers: { s: { type: "stdio", command: "node", ...server } },
+  });
+  const MCP = stdio({ args: ["${PLUGIN_ROOT}/s.js"] });
+  const anySchema = async (url: string) => (url === SCHEMA_URL ? PLUGIN_SCHEMA : { type: "object" });
+  const mcpErrors = async () => validate(root, { fetchSchema: anySchema });
+  const sourceErrors = async (source: unknown) => {
+    makeRepo();
+    write("plugins/demo/mcp.json", source);
+    syncRuntime(root);
+    return mcpErrors();
+  };
+
+  test.each([
+    ["a command with a path", { command: "bin/s" }, '"command"'],
+    ["an absolute command", { command: "/usr/bin/s" }, '"command"'],
+    ["a command that leaves the plugin", { command: "./../s" }, ".."],
+    ["a relative cwd without ./", { cwd: "data" }, '"cwd"'],
+    ["a cwd that leaves the plugin", { cwd: "${PLUGIN_ROOT}/../x" }, ".."],
+    ["a variable in command", { command: "${PLUGIN_ROOT}" }, "variables"],
+    ["another variable in args", { args: ["${HOME}"] }, "variables"],
+    ["another variable in env", { env: { A: "${TOKEN:-x}" } }, "variables"],
+    ["a variable in url", { type: "sse", command: undefined, url: "https://x.test/${PLUGIN_ROOT}" }, "variables"],
+    ["a variable in headers", { type: "sse", command: undefined, headers: { A: "${TOKEN}" } }, "variables"],
+  ])("rejects %s in mcp.json", async (_, server, text) => {
+    const errors = await sourceErrors(stdio(server));
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.every((e) => e.startsWith('plugins/demo/mcp.json: server "s"'))).toBe(true);
+    expect(errors.join("\n")).toContain(text);
+  });
+
+  test.each([
+    { command: "./bin/s", cwd: "./data" },
+    { cwd: "${PLUGIN_DATA}" },
+    { cwd: "${PLUGIN_ROOT}/a", env: { A: "${PLUGIN_DATA}/b" } },
+  ])("accepts %o in mcp.json", async (server) => {
+    expect(await sourceErrors(stdio(server))).toEqual([]);
+  });
+
+  test("requires the canonical $schema in mcp.json", async () => {
+    const errors = await sourceErrors({ ...MCP, $schema: "https://example.test/other.json" });
+    expect(errors).toEqual([`plugins/demo/mcp.json: "$schema" must be ${MCP_SCHEMA}`]);
+  });
+
+  test.each(["{", { $schema: MCP_SCHEMA, mcpServers: null }])(
+    "reports an mcp.json it cannot translate: %o",
+    async (source) => {
+      makeRepo();
+      write("plugins/demo/mcp.json", source);
+      write("plugins/demo/.mcp.json", { mcpServers: {} });
+      const errors = await mcpErrors();
+      expect(errors.some((e) => e.startsWith("plugins/demo/mcp.json: cannot be translated"))).toBe(true);
+    },
+  );
 
   test("requires the .mcp.json generated from mcp.json", async () => {
     makeRepo();
