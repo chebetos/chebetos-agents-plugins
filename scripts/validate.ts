@@ -76,9 +76,13 @@ function isLocal(target: string): boolean {
   return !/^([a-z][a-z0-9+.-]*:|#)/i.test(target);
 }
 
-function importsModule(source: string, specifier: string): boolean {
+function importsParseInput(source: string, specifier: string): boolean {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const escaped = specifier.replace(/[.]/g, "\\.");
-  return new RegExp(`^\\s*(?:import\\s+|(?:import[^"']*|\\})\\s*from\\s+)["']${escaped}["']`, "m").test(source);
+  const pattern = new RegExp(`^\\s*import\\s+(?!type\\s)\\{([^}]*)\\}\\s*from\\s+["']${escaped}["']`, "gm");
+  return [...code.matchAll(pattern)].some((match) =>
+    (match[1] ?? "").split(",").some((name) => /^parseInput(\s+as\s+\w+)?$/.test(name.trim())),
+  );
 }
 
 function readJson(path: string): unknown {
@@ -118,8 +122,8 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
       const schema = `./${name}.schema.ts`;
       if (!existsSync(join(dir, "scripts", schema))) {
         errors.push(`${rel(file)}: needs ${name}.schema.ts to validate its external data (ADR 0015)`);
-      } else if (!importsModule(readFileSync(file, "utf8"), schema)) {
-        errors.push(`${rel(file)}: must import ${schema}`);
+      } else if (!importsParseInput(readFileSync(file, "utf8"), schema)) {
+        errors.push(`${rel(file)}: must import parseInput from ${schema}`);
       }
     }
   }

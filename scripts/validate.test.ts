@@ -276,8 +276,8 @@ describe("runtime checks", () => {
     makeRepo();
     cpSync(TEMPLATES, join(root, "templates"), { recursive: true });
     cpSync(join(TEMPLATES, "runtime"), join(root, "plugins/demo"), { recursive: true });
-    write("plugins/demo/skills/demo/scripts/hi.ts", 'import "./hi.schema.ts";\n');
-    write("plugins/demo/skills/demo/scripts/hi.schema.ts", "export {};\n");
+    write("plugins/demo/skills/demo/scripts/hi.ts", 'import { parseInput } from "./hi.schema.ts";\n');
+    write("plugins/demo/skills/demo/scripts/hi.schema.ts", "export const parseInput = (): void => {};\n");
     write("plugins/demo/skills/demo/package.json", { name: "demo-skill", private: true });
     write("plugins/demo/skills/demo/pnpm-lock.yaml", "lockfileVersion: '9.0'\n");
     write(".claude-plugin/marketplace.json", {
@@ -314,12 +314,27 @@ describe("runtime checks", () => {
     expect(errors.some((e) => e.includes("hi.ts") && e.includes("hi.schema.ts"))).toBe(true);
   });
 
-  test("requires the entrypoint to import its schema module", async () => {
-    makeRuntimeRepo();
-    write("plugins/demo/skills/demo/scripts/hi.ts", "// ./hi.schema.ts\nexport {};\n");
-    const errors = await validate(root, { fetchSchema });
-    expect(errors.some((e) => e.includes("hi.ts") && e.includes("import"))).toBe(true);
-  });
+  const IMPORTS: [string, string, boolean][] = [
+    ["a value import", 'import { parseInput } from "./hi.schema.ts";', true],
+    ["a multi-line import", 'import {\n  Other,\n  parseInput,\n  type Input,\n} from "./hi.schema.ts";', true],
+    ["a renamed import", 'import { parseInput as parse } from "./hi.schema.ts";', true],
+    ["a type-only import", 'import type { parseInput } from "./hi.schema.ts";', false],
+    ["a type-only name", 'import { type parseInput } from "./hi.schema.ts";', false],
+    ["a bare import", 'import "./hi.schema.ts";', false],
+    ["another name", 'import { Other } from "./hi.schema.ts";', false],
+    ["a line comment", '// import { parseInput } from "./hi.schema.ts";', false],
+    ["a block comment", '/*\nimport { parseInput } from "./hi.schema.ts";\n*/', false],
+    ["another module", 'import { parseInput } from "./other.schema.ts";', false],
+  ];
+
+  for (const [name, source, accepted] of IMPORTS) {
+    test(`${accepted ? "accepts" : "rejects"} ${name} of the schema module`, async () => {
+      makeRuntimeRepo();
+      write("plugins/demo/skills/demo/scripts/hi.ts", `${source}\nexport {};\n`);
+      const errors = await validate(root, { fetchSchema });
+      expect(errors.some((e) => e.includes("hi.ts") && e.includes("parseInput"))).toBe(!accepted);
+    });
+  }
 
   test("requires the runtime files", async () => {
     makeRuntimeRepo();
