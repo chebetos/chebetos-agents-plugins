@@ -3,9 +3,18 @@
  * Consultor: those of installed plugins and those of the current repository.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import * as v from "valibot";
 import { parse as parseYaml } from "yaml";
+import {
+  Frontmatter,
+  InstalledEntries,
+  InstalledEntry,
+  InstalledPlugins,
+  ReferenceFrontmatter,
+  parseInput,
+  type Input,
+} from "./list-references.schema.ts";
 
 export interface Reference {
   name: string;
@@ -45,28 +54,33 @@ function installedCandidates(
   warnings: string[],
 ): Candidate[] {
   if (!existsSync(file)) return [];
-  let data: {
-    plugins?: Record<string, { installPath?: string; projectPath?: string }[]>;
-  };
+  let data: v.InferOutput<typeof InstalledPlugins>;
   try {
-    data = JSON.parse(readFileSync(file, "utf8"));
+    data = v.parse(InstalledPlugins, JSON.parse(readFileSync(file, "utf8")));
   } catch (err) {
     warnings.push(`${file}: cannot read installed plugins (${String(err)})`);
     return [];
   }
   const seen = new Set<string>();
   const found: Candidate[] = [];
-  for (const [key, entries] of Object.entries(data.plugins ?? {})) {
-    for (const entry of entries) {
-      if (!entry.installPath || seen.has(entry.installPath)) continue;
-      if (entry.projectPath && resolve(entry.projectPath) !== repoDir) continue;
-      seen.add(entry.installPath);
-      found.push({
-        pluginDir: entry.installPath,
-        plugin: key.split("@")[0] ?? key,
-        origin: "installed",
-      });
+  for (const [key, value] of Object.entries(data.plugins ?? {})) {
+    const list = v.safeParse(InstalledEntries, value);
+    if (!list.success) {
+      warnings.push(`${file}: ${key}: ${list.issues[0].message}`);
+      continue;
     }
+    list.output.forEach((raw, index) => {
+      const entry = v.safeParse(InstalledEntry, raw);
+      if (!entry.success) {
+        warnings.push(`${file}: ${key}[${index}]: ${entry.issues[0].message}`);
+        return;
+      }
+      const { installPath, projectPath } = entry.output;
+      if (seen.has(installPath)) return;
+      if (projectPath && resolve(projectPath) !== repoDir) return;
+      seen.add(installPath);
+      found.push({ pluginDir: installPath, plugin: key.split("@")[0] ?? key, origin: "installed" });
+    });
   }
   return found;
 }
@@ -101,29 +115,29 @@ export function listReferences(options: ListOptions): ListResult {
       const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(
         readFileSync(file, "utf8"),
       );
-      let fm:
-        | {
-            name?: unknown;
-            description?: unknown;
-            metadata?: { kind?: unknown };
-          }
-        | undefined;
+      let raw: unknown;
       try {
-        fm = match ? (parseYaml(match[1] ?? "") as typeof fm) : undefined;
+        raw = match ? parseYaml(match[1] ?? "") : undefined;
       } catch {
-        fm = undefined;
+        raw = undefined;
       }
-      if (!fm || typeof fm !== "object") {
+      const fm = v.safeParse(Frontmatter, raw);
+      if (!fm.success) {
         warnings.push(`${file}: unreadable frontmatter`);
         continue;
       }
-      if (fm.metadata?.kind !== "reference") continue;
+      if (fm.output.metadata?.kind !== "reference") continue;
+      const reference = v.safeParse(ReferenceFrontmatter, fm.output);
+      if (!reference.success) {
+        warnings.push(`${file}: ${reference.issues[0].message}`);
+        continue;
+      }
       const key = `${plugin}/${skill}`;
       if (byKey.has(key)) continue;
       byKey.set(key, {
         name: skill,
         plugin,
-        description: typeof fm.description === "string" ? fm.description : "",
+        description: reference.output.description,
         path: skillDir,
         origin,
       });
@@ -141,16 +155,15 @@ export function listReferences(options: ListOptions): ListResult {
  * @param argv Optional `--installed ${file}` and `--repo ${dir}`.
  */
 export function main(argv: string[]): void {
-  const flag = (name: string): string | undefined => {
-    const i = argv.indexOf(name);
-    return i >= 0 ? argv[i + 1] : undefined;
-  };
-  const { references, warnings } = listReferences({
-    installedFile:
-      flag("--installed") ??
-      join(homedir(), ".claude", "plugins", "installed_plugins.json"),
-    repoDir: flag("--repo") ?? process.cwd(),
-  });
+  let input: Input;
+  try {
+    input = parseInput(argv);
+  } catch (error) {
+    console.error(`error: ${(error as Error).message}`);
+    process.exitCode = 2;
+    return;
+  }
+  const { references, warnings } = listReferences(input);
   for (const warning of warnings) console.error(`warning: ${warning}`);
   console.log(JSON.stringify(references, null, 2));
 }

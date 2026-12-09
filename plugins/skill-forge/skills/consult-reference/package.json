@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "valibot": "1.5.0",
     "yaml": "2.9.1"
   }
 }

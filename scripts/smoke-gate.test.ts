@@ -104,6 +104,13 @@ describe("smoke gate", () => {
     expect(gate(content).code).toBe(2);
   });
 
+  test("names the file and the field of a malformed response", () => {
+    const done = gate({ total_count: 1, jobs: [{ name: "smoke (x)", runner_name: "", steps: [] }] });
+    expect(done.code).toBe(2);
+    expect(done.out).toContain("jobs.json");
+    expect(done.out).toContain("jobs.0.conclusion");
+  });
+
   test.each([[[]], [[""]], [["a", "b"]]])("rejects arguments %p with the usage", (argv) => {
     const done = run(...argv);
     expect(done.code).toBe(2);

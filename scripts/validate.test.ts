@@ -154,6 +154,39 @@ describe("validate", () => {
     expect(errors.some((e) => e.includes("demo") && e.includes("marketplace"))).toBe(true);
   });
 
+  test("reports a malformed plugin.json once and keeps the plugin listed", async () => {
+    makeRepo();
+    write("plugins/demo/plugin.json", "{ not json");
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.filter((e) => e.includes("plugins/demo/plugin.json"))).toHaveLength(1);
+    expect(errors.some((e) => e.includes("missing from the marketplace"))).toBe(false);
+  });
+
+  test("reports one problem for an empty skill name", async () => {
+    makeRepo();
+    write("plugins/demo/skills/demo/SKILL.md", '---\nname: ""\ndescription: Demo skill.\n---\nBody\n');
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.filter((e) => e.includes("name"))).toHaveLength(1);
+  });
+
+  test("rejects a marketplace source that is a list", async () => {
+    makeRepo();
+    write(".claude-plugin/marketplace.json", {
+      name: "m",
+      plugins: [{ name: "demo", source: [], version: "0.1.0" }],
+    });
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("plugins.0.source"))).toBe(true);
+    expect(errors.some((e) => e.includes("external source"))).toBe(false);
+  });
+
+  test("rejects a release-please package that is a list", async () => {
+    makeRepo();
+    write("release-please-config.json", { packages: { "plugins/demo": [] } });
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("release-please-config.json") && e.includes("plugins/demo"))).toBe(true);
+  });
+
   test("rejects marketplace hooks that are not an inline object", async () => {
     makeRepo();
     write(".claude-plugin/marketplace.json", {
@@ -268,7 +301,8 @@ describe("runtime checks", () => {
     makeRepo();
     cpSync(TEMPLATES, join(root, "templates"), { recursive: true });
     cpSync(join(TEMPLATES, "runtime"), join(root, "plugins/demo"), { recursive: true });
-    write("plugins/demo/skills/demo/scripts/hi.ts", "export {};\n");
+    write("plugins/demo/skills/demo/scripts/hi.ts", 'import { parseInput } from "./hi.schema.ts";\n');
+    write("plugins/demo/skills/demo/scripts/hi.schema.ts", "export const parseInput = (): void => {};\n");
     write("plugins/demo/skills/demo/package.json", { name: "demo-skill", private: true });
     write("plugins/demo/skills/demo/pnpm-lock.yaml", "lockfileVersion: '9.0'\n");
     write(".claude-plugin/marketplace.json", {
@@ -297,6 +331,35 @@ describe("runtime checks", () => {
     const errors = await validate(root, { fetchSchema });
     expect(errors.some((e) => e.includes("pnpm-lock.yaml"))).toBe(true);
   });
+
+  test("requires a schema module for every entrypoint", async () => {
+    makeRuntimeRepo();
+    rmSync(join(root, "plugins/demo/skills/demo/scripts/hi.schema.ts"));
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("hi.ts") && e.includes("hi.schema.ts"))).toBe(true);
+  });
+
+  const IMPORTS: [string, string, boolean][] = [
+    ["a value import", 'import { parseInput } from "./hi.schema.ts";', true],
+    ["a multi-line import", 'import {\n  Other,\n  parseInput,\n  type Input,\n} from "./hi.schema.ts";', true],
+    ["a renamed import", 'import { parseInput as parse } from "./hi.schema.ts";', true],
+    ["a type-only import", 'import type { parseInput } from "./hi.schema.ts";', false],
+    ["a type-only name", 'import { type parseInput } from "./hi.schema.ts";', false],
+    ["a bare import", 'import "./hi.schema.ts";', false],
+    ["another name", 'import { Other } from "./hi.schema.ts";', false],
+    ["a line comment", '// import { parseInput } from "./hi.schema.ts";', false],
+    ["a block comment", '/*\nimport { parseInput } from "./hi.schema.ts";\n*/', false],
+    ["another module", 'import { parseInput } from "./other.schema.ts";', false],
+  ];
+
+  for (const [name, source, accepted] of IMPORTS) {
+    test(`${accepted ? "accepts" : "rejects"} ${name} of the schema module`, async () => {
+      makeRuntimeRepo();
+      write("plugins/demo/skills/demo/scripts/hi.ts", `${source}\nexport {};\n`);
+      const errors = await validate(root, { fetchSchema });
+      expect(errors.some((e) => e.includes("hi.ts") && e.includes("parseInput"))).toBe(!accepted);
+    });
+  }
 
   test("requires the runtime files", async () => {
     makeRuntimeRepo();

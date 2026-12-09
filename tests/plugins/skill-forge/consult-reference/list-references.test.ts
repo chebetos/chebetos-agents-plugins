@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { parseInput } from "../../../../plugins/skill-forge/skills/consult-reference/scripts/list-references.schema.ts";
 import { listReferences } from "../../../../plugins/skill-forge/skills/consult-reference/scripts/list-references.ts";
 
 let dir: string;
@@ -168,6 +169,30 @@ describe("listReferences", () => {
     expect(warnings.some((w) => w.includes("installed.json"))).toBe(true);
   });
 
+  test("warns about each malformed installed entry and keeps the valid ones", () => {
+    skill("cache/good/1", "kept", "reference");
+    const file = write(
+      "installed.json",
+      JSON.stringify({
+        version: 2,
+        plugins: {
+          "good@mkt": [{ installPath: join(dir, "cache/good/1") }, { installPath: "" }],
+          "broken@mkt": "not a list",
+          "empty@mkt": [{ scope: "user" }],
+        },
+      }),
+    );
+    const { references, warnings } = listReferences({
+      installedFile: file,
+      repoDir: join(dir, "repo"),
+    });
+    expect(references.map((r) => r.name)).toEqual(["kept"]);
+    expect(warnings).toHaveLength(3);
+    expect(warnings.some((w) => w.includes("good@mkt") && w.includes("installPath"))).toBe(true);
+    expect(warnings.some((w) => w.includes("broken@mkt"))).toBe(true);
+    expect(warnings.some((w) => w.includes("empty@mkt") && w.includes("installPath"))).toBe(true);
+  });
+
   test("sorts by plugin and name", () => {
     skill("repo/plugins/references-b", "z", "reference");
     skill("repo/plugins/references-a", "y", "reference");
@@ -182,4 +207,53 @@ describe("listReferences", () => {
       "references-b/z",
     ]);
   });
+});
+
+describe("input validation", () => {
+  test("reads both flags", () => {
+    expect(parseInput(["--installed", "/a.json", "--repo", "/r"])).toEqual({
+      installedFile: "/a.json",
+      repoDir: "/r",
+    });
+  });
+
+  test("defaults to the Claude Code file and the current directory", () => {
+    const input = parseInput([]);
+    expect(input.installedFile.endsWith("installed_plugins.json")).toBe(true);
+    expect(input.repoDir).toBe(process.cwd());
+  });
+
+  test.each([
+    [["--other", "x"], "--other"],
+    [["--repo"], "--repo"],
+    [["--repo", ""], "--repo"],
+    [["--repo", "--installed"], "--repo"],
+    [["--repo", "a", "--repo", "b"], "twice"],
+  ])("rejects %p", (argv, message) => {
+    expect(() => parseInput(argv)).toThrow(message);
+  });
+
+  test("warns about an installed_plugins.json with the wrong shape", () => {
+    const file = write("installed.json", JSON.stringify({ plugins: { "a@m": "nope" } }));
+    const { references, warnings } = listReferences({ installedFile: file, repoDir: join(dir, "repo") });
+    expect(references).toEqual([]);
+    expect(warnings.some((w) => w.includes("installed.json"))).toBe(true);
+  });
+
+  test("warns about a reference skill without description and skips it", () => {
+    skill("repo/plugins/references-java", "streams", "reference", "42");
+    const { references, warnings } = listReferences({
+      installedFile: join(dir, "none.json"),
+      repoDir: join(dir, "repo"),
+    });
+    expect(references).toEqual([]);
+    expect(warnings.some((w) => w.includes("description"))).toBe(true);
+  });
+});
+
+test("skips a skill with an empty metadata key without warning", () => {
+  write("repo/plugins/references-java/skills/plain/SKILL.md", "---\nname: plain\ndescription: D.\nmetadata:\n---\n");
+  const { references, warnings } = listReferences({ installedFile: join(dir, "none.json"), repoDir: join(dir, "repo") });
+  expect(references).toEqual([]);
+  expect(warnings).toEqual([]);
 });

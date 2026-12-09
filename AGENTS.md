@@ -41,12 +41,13 @@ plugins/<name>/
   plugin.json                     # standard manifest; source of truth for the plugin version
   skills/<skill>/SKILL.md         # skill dir name == frontmatter `name`
   skills/<skill>/scripts/*.ts     # optional script entrypoints (+ package.json, pnpm-lock.yaml)
+  skills/<skill>/scripts/*.schema.ts  # input validation, one per entrypoint
   mcp.json                        # optional
   .mcp.json                       # generated from mcp.json by sync-runtime (do not edit)
   skills/init/, scripts/run.sh,
   com.claude-code/hooks/hooks.json  # runtime files, copied from templates/runtime/ (do not edit)
 templates/runtime/                # canonical init skill, run.sh and SessionStart hook
-scripts/                          # validate.ts, build.ts, sync-runtime.ts, filter-sarif.ts, smoke-gate.ts, lib/
+scripts/                          # validate.ts, build.ts, sync-runtime.ts, filter-sarif.ts, smoke-gate.ts (+ *.schema.ts each), lib/
 tests/plugins/<name>/<skill>/     # tests of skill scripts, outside the skill so they are not installed
 release-please-config.json        # per-plugin release configuration
 .github/workflows/                # ci.yml, release-please.yml
@@ -78,6 +79,11 @@ claude plugin validate ./plugins/<name>
 - A skill with scripts has its own `package.json` and `pnpm-lock.yaml` (pnpm workspace, one lockfile per package).
   Entrypoints are `skills/${skill}/scripts/*.ts`; each exports `main(argv)` and calls it under `if (import.meta.main)`.
 - Tests of skill scripts live in `tests/plugins/${plugin}/${skill}/`, never inside the skill: installed plugins ship every file.
+- Validate all external data (arguments, environment variables, files, API responses) before using it: complete and consistent,
+  right type, numbers in range, values of a closed set among its members ([ADR 0015](docs/adr/0015-external-data-is-validated-with-a-schema-module-per-script.md)).
+  Every entrypoint `scripts/${name}.ts` has a `scripts/${name}.schema.ts` (Valibot) and imports its `parseInput()`, which validates the arguments and the environment; the contents of files and API responses are validated where they are read, with the schemas of the same module through `check()` (`scripts/lib/schemas.ts`).
+  `pnpm validate` checks that the module exists and that the entrypoint imports `parseInput` as a value, for the repository scripts in `scripts/` too.
+  JSON Schema with `ajv` only for schemas that already exist, loaded through `scripts/lib/schema-cache.ts`.
 - Skills call scripts through `${CLAUDE_PLUGIN_ROOT}/scripts/run.sh --data "${CLAUDE_PLUGIN_DATA}" ${skill} ${script} [args]`,
   never directly, with the same text in `allowed-tools`. `pnpm validate` rejects a call without `--data`.
   The plugin name is not an argument (`run.sh` reads it from its plugin's `plugin.json`).
@@ -100,6 +106,7 @@ claude plugin validate ./plugins/<name>
 
 ## Gotchas
 
+- In the `skillspector` CI job the scan runs before `pnpm install` (needed by `filter-sarif.ts`): with `node_modules` inside a skill, SkillSpector reports findings of the dependencies and the score rises.
 - `gh pr list --label` reads GitHub's search index, which lags: a workflow step that runs right after a pull request is opened or labelled does not find it. Query the REST endpoint (`gh api repos/${repo}/pulls?head=...`).
 - Claude Code does not export `CLAUDE_PLUGIN_ROOT` or `CLAUDE_PLUGIN_DATA` to the Bash tool: a script run by a skill cannot read them. It replaces them in `SKILL.md` (body and `allowed-tools`) and exports them to hooks, so pass the path as an argument. It does not replace them in `references/` files, which are read as plain text; `pnpm validate` rejects them there, except in Reference skills.
 - Tests that serve HTTP in-process (`Bun.serve`) must spawn child processes with async `Bun.spawn`; `Bun.spawnSync` blocks the event loop and the request times out.

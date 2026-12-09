@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
 import * as v from "valibot";
 
 const Argv = v.strictTuple([v.pipe(v.string(), v.minLength(1))]);
 
-const Jobs = v.pipe(
+export const Jobs = v.pipe(
   v.object({
     total_count: v.pipe(v.number(), v.integer(), v.minValue(0)),
     jobs: v.array(
@@ -20,8 +19,8 @@ const Jobs = v.pipe(
   v.check((listing) => listing.total_count === listing.jobs.length, "incomplete jobs listing"),
 );
 
-export function parseInput(argv: string[]): v.InferOutput<typeof Jobs> {
+export function parseInput(argv: string[]): { file: string } {
   const args = v.safeParse(Argv, argv);
   if (!args.success) throw new Error("usage: smoke-gate.ts ${jobs.json}");
-  return v.parse(Jobs, JSON.parse(readFileSync(args.output[0], "utf8")));
+  return { file: args.output[0] };
 }

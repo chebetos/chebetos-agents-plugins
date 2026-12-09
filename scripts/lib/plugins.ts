@@ -76,7 +76,7 @@ export function listDirs(dir: string): string[] {
 }
 
 /**
- * List the script entrypoints of a skill: `scripts/*.ts` files, excluding tests.
+ * List the script entrypoints of a skill: `scripts/*.ts` files, excluding tests and schema modules.
  *
  * @param skillDir Absolute path of the skill directory.
  * @returns Entrypoint names without extension.
@@ -85,7 +85,7 @@ export function skillEntrypoints(skillDir: string): string[] {
   const dir = join(skillDir, "scripts");
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
-    .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.endsWith(".d.ts"))
+    .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.endsWith(".d.ts") && !f.endsWith(".schema.ts"))
     .filter((f) => statSync(join(dir, f)).isFile())
     .map((f) => f.slice(0, -3))
     .sort();
