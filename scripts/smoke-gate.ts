@@ -1,10 +1,14 @@
 // Decides whether the release assets can be uploaded, from the jobs of the current run.
-import { parseInput } from "./smoke-gate.schema.ts";
+import type * as v from "valibot";
+import { readFileSync } from "node:fs";
+import { check } from "./lib/schemas.ts";
+import { Jobs, parseInput } from "./smoke-gate.schema.ts";
 
 export function main(argv: string[]): number {
-  let input: ReturnType<typeof parseInput>;
+  let input: v.InferOutput<typeof Jobs>;
   try {
-    input = parseInput(argv);
+    const { file } = parseInput(argv);
+    input = check(Jobs, JSON.parse(readFileSync(file, "utf8")), file);
   } catch (error) {
     console.error(`smoke-gate: ${error instanceof Error ? error.message : error}`);
     return 2;
