@@ -379,14 +379,14 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
         errors.push(`${rel(marketplacePath)}: plugin "${entry.name}" has no plugin.json at its source`);
         continue;
       }
+      listed.add(relative(pluginsDir, source));
+      checkAgents(source, entry.agents, marketplacePath, entry.name);
       let manifest: { name?: unknown; version?: unknown };
       try {
         manifest = (readJson(manifestPath) ?? {}) as typeof manifest;
       } catch {
         continue;
       }
-      listed.add(relative(pluginsDir, source));
-      checkAgents(source, entry.agents, marketplacePath, entry.name);
       if (manifest.name !== entry.name) {
         errors.push(`${rel(marketplacePath)}: name "${entry.name}" differs from plugin.json "${manifest.name}"`);
       }

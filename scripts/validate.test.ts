@@ -154,6 +154,14 @@ describe("validate", () => {
     expect(errors.some((e) => e.includes("demo") && e.includes("marketplace"))).toBe(true);
   });
 
+  test("reports a malformed plugin.json once and keeps the plugin listed", async () => {
+    makeRepo();
+    write("plugins/demo/plugin.json", "{ not json");
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.filter((e) => e.includes("plugins/demo/plugin.json"))).toHaveLength(1);
+    expect(errors.some((e) => e.includes("missing from the marketplace"))).toBe(false);
+  });
+
   test("rejects marketplace hooks that are not an inline object", async () => {
     makeRepo();
     write(".claude-plugin/marketplace.json", {
