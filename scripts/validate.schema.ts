@@ -1,27 +1,19 @@
 /** Validation of the external data of `validate` (ADR 0015). */
 import * as v from "valibot";
-import { Version } from "./lib/schemas.ts";
+import { Version, isPlainObject, plainObject } from "./lib/schemas.ts";
 
 export { Marketplace, check, noArguments as parseInput } from "./lib/schemas.ts";
 
 const SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const AGENT_COLORS = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"] as const;
 
-export const ReleaseConfig = v.looseObject({
-  packages: v.optional(
-    v.pipe(
-      v.custom<Record<string, unknown>>((value) => typeof value === "object" && value !== null && !Array.isArray(value), "packages must be a mapping"),
-      v.record(v.string(), v.looseObject({})),
-    ),
-  ),
+export const ReleaseConfig = plainObject({
+  packages: v.optional(v.record(v.string(), plainObject({}))),
 });
 
 export const ReleaseManifest = v.record(v.string(), Version);
 
-export const Frontmatter = v.custom<Record<string, unknown>>(
-  (value) => typeof value === "object" && value !== null && !Array.isArray(value),
-  "frontmatter must be a YAML mapping",
-);
+export const Frontmatter = v.custom<Record<string, unknown>>(isPlainObject, "frontmatter must be a YAML mapping");
 
 function required(field: string): v.GenericSchema<unknown> {
   const message = `frontmatter "${field}" is required`;
@@ -29,7 +21,7 @@ function required(field: string): v.GenericSchema<unknown> {
 }
 
 function problems(rules: [v.GenericSchema<unknown>, unknown][]): string[] {
-  return rules.flatMap(([schema, value]) => v.safeParse(schema, value).issues?.map((i) => i.message) ?? []);
+  return rules.flatMap(([schema, value]) => v.safeParse(schema, value, { abortPipeEarly: true }).issues?.map((i) => i.message) ?? []);
 }
 
 /**

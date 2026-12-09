@@ -371,7 +371,7 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
     const listed = new Set<string>();
     for (const entry of entries) {
       if (typeof entry.source === "object" && entry.source !== null) {
-        const sha = (entry.source as { sha?: unknown }).sha;
+        const sha = entry.source.sha;
         if (typeof sha !== "string" || !FULL_SHA.test(sha)) {
           errors.push(`${rel(marketplacePath)}: plugin "${entry.name}" has an external source without a 40-character lowercase "sha"`);
         }

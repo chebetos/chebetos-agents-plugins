@@ -162,6 +162,31 @@ describe("validate", () => {
     expect(errors.some((e) => e.includes("missing from the marketplace"))).toBe(false);
   });
 
+  test("reports one problem for an empty skill name", async () => {
+    makeRepo();
+    write("plugins/demo/skills/demo/SKILL.md", '---\nname: ""\ndescription: Demo skill.\n---\nBody\n');
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.filter((e) => e.includes("name"))).toHaveLength(1);
+  });
+
+  test("rejects a marketplace source that is a list", async () => {
+    makeRepo();
+    write(".claude-plugin/marketplace.json", {
+      name: "m",
+      plugins: [{ name: "demo", source: [], version: "0.1.0" }],
+    });
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("plugins.0.source"))).toBe(true);
+    expect(errors.some((e) => e.includes("external source"))).toBe(false);
+  });
+
+  test("rejects a release-please package that is a list", async () => {
+    makeRepo();
+    write("release-please-config.json", { packages: { "plugins/demo": [] } });
+    const errors = await validate(root, { fetchSchema });
+    expect(errors.some((e) => e.includes("release-please-config.json") && e.includes("plugins/demo"))).toBe(true);
+  });
+
   test("rejects marketplace hooks that are not an inline object", async () => {
     makeRepo();
     write(".claude-plugin/marketplace.json", {

@@ -12,12 +12,33 @@ export const Version = v.pipe(
   v.regex(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/, "version must be semantic (1.2.3)"),
 );
 
+/**
+ * Whether a value is a JSON object, not null and not an array.
+ *
+ * @param value Parsed external data.
+ * @returns True for a mapping.
+ */
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Schema of an object that keeps unknown keys and rejects arrays, which
+ * `v.looseObject` accepts.
+ *
+ * @param entries Schemas of the known keys.
+ * @returns The object schema.
+ */
+export function plainObject<const E extends v.ObjectEntries>(entries: E) {
+  return v.pipe(v.custom<Record<string, unknown>>(isPlainObject, "must be a mapping"), v.looseObject(entries));
+}
+
 export const Marketplace = v.looseObject({
   plugins: v.optional(
     v.array(
       v.looseObject({
         name: v.pipe(v.string(), v.nonEmpty()),
-        source: v.optional(v.union([v.string(), v.looseObject({})])),
+        source: v.optional(v.union([v.string(), plainObject({ sha: v.optional(v.unknown()) })])),
         version: v.optional(v.string()),
         hooks: v.optional(v.unknown()),
         agents: v.optional(v.union([v.string(), v.array(v.string())])),
