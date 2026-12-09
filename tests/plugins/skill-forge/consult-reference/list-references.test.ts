@@ -169,6 +169,30 @@ describe("listReferences", () => {
     expect(warnings.some((w) => w.includes("installed.json"))).toBe(true);
   });
 
+  test("warns about each malformed installed entry and keeps the valid ones", () => {
+    skill("cache/good/1", "kept", "reference");
+    const file = write(
+      "installed.json",
+      JSON.stringify({
+        version: 2,
+        plugins: {
+          "good@mkt": [{ installPath: join(dir, "cache/good/1") }, { installPath: "" }],
+          "broken@mkt": "not a list",
+          "empty@mkt": [{ scope: "user" }],
+        },
+      }),
+    );
+    const { references, warnings } = listReferences({
+      installedFile: file,
+      repoDir: join(dir, "repo"),
+    });
+    expect(references.map((r) => r.name)).toEqual(["kept"]);
+    expect(warnings).toHaveLength(3);
+    expect(warnings.some((w) => w.includes("good@mkt") && w.includes("installPath"))).toBe(true);
+    expect(warnings.some((w) => w.includes("broken@mkt"))).toBe(true);
+    expect(warnings.some((w) => w.includes("empty@mkt") && w.includes("installPath"))).toBe(true);
+  });
+
   test("sorts by plugin and name", () => {
     skill("repo/plugins/references-b", "z", "reference");
     skill("repo/plugins/references-a", "y", "reference");

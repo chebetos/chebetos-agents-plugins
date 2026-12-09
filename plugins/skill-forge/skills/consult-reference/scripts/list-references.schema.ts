@@ -9,9 +9,14 @@ const Flag = v.picklist(FLAGS, (issue) => `unknown argument ${issue.received}; u
 const Text = v.pipe(v.string(), v.nonEmpty());
 
 export const InstalledPlugins = v.looseObject({
-  plugins: v.optional(
-    v.record(v.string(), v.array(v.looseObject({ installPath: v.optional(Text), projectPath: v.optional(Text) }))),
-  ),
+  plugins: v.optional(v.record(v.string(), v.unknown())),
+});
+
+export const InstalledEntries = v.array(v.unknown(), "must be a list of installs");
+
+export const InstalledEntry = v.looseObject({
+  installPath: v.pipe(v.string("installPath must be a text"), v.nonEmpty("installPath must not be empty")),
+  projectPath: v.optional(Text),
 });
 
 export const Frontmatter = v.looseObject({

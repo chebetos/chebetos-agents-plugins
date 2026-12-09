@@ -8,6 +8,8 @@ import * as v from "valibot";
 import { parse as parseYaml } from "yaml";
 import {
   Frontmatter,
+  InstalledEntries,
+  InstalledEntry,
   InstalledPlugins,
   ReferenceFrontmatter,
   parseInput,
@@ -61,17 +63,24 @@ function installedCandidates(
   }
   const seen = new Set<string>();
   const found: Candidate[] = [];
-  for (const [key, entries] of Object.entries(data.plugins ?? {})) {
-    for (const entry of entries) {
-      if (!entry.installPath || seen.has(entry.installPath)) continue;
-      if (entry.projectPath && resolve(entry.projectPath) !== repoDir) continue;
-      seen.add(entry.installPath);
-      found.push({
-        pluginDir: entry.installPath,
-        plugin: key.split("@")[0] ?? key,
-        origin: "installed",
-      });
+  for (const [key, value] of Object.entries(data.plugins ?? {})) {
+    const list = v.safeParse(InstalledEntries, value);
+    if (!list.success) {
+      warnings.push(`${file}: ${key}: ${list.issues[0].message}`);
+      continue;
     }
+    list.output.forEach((raw, index) => {
+      const entry = v.safeParse(InstalledEntry, raw);
+      if (!entry.success) {
+        warnings.push(`${file}: ${key}[${index}]: ${entry.issues[0].message}`);
+        return;
+      }
+      const { installPath, projectPath } = entry.output;
+      if (seen.has(installPath)) return;
+      if (projectPath && resolve(projectPath) !== repoDir) return;
+      seen.add(installPath);
+      found.push({ pluginDir: installPath, plugin: key.split("@")[0] ?? key, origin: "installed" });
+    });
   }
   return found;
 }
