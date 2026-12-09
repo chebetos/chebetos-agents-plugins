@@ -107,11 +107,17 @@ export async function validate(root: string, options: ValidateOptions = {}): Pro
       errors.push(`${rel(path)}: file not found`);
       return undefined;
     }
+    let json: unknown;
     try {
-      return check(schema, readJson(path), rel(path));
+      json = readJson(path);
     } catch (error) {
-      const message = (error as Error).message;
-      errors.push(message.startsWith(rel(path)) ? message : `${rel(path)}: invalid JSON (${message})`);
+      errors.push(`${rel(path)}: invalid JSON (${(error as Error).message})`);
+      return undefined;
+    }
+    try {
+      return check(schema, json, rel(path));
+    } catch (error) {
+      errors.push((error as Error).message);
       return undefined;
     }
   }
