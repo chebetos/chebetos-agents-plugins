@@ -3,10 +3,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { build } from "./build.ts";
-import { parseInput as parseBuild } from "./build.schema.ts";
+import { PluginManifest, parseInput as parseBuild } from "./build.schema.ts";
+import { check } from "./lib/schemas.ts";
 import { main as filterSarif } from "./filter-sarif.ts";
 import { parseInput as parseSarif } from "./filter-sarif.schema.ts";
 import { syncRuntime } from "./sync-runtime.ts";
+import { Jobs } from "./smoke-gate.schema.ts";
 import { parseInput as parseSync } from "./sync-runtime.schema.ts";
 import { validate } from "./validate.ts";
 import { parseInput as parseValidate } from "./validate.schema.ts";
@@ -99,5 +101,41 @@ describe("files", () => {
     expect(errors.filter((e) => e.includes(".schema.ts"))).toEqual([
       "scripts/tool.ts: needs tool.schema.ts to validate its external data (ADR 0015)",
     ]);
+  });
+});
+
+describe("boundaries of the shared schemas", () => {
+  const manifest = (name: string, version: string) => ({ name, version });
+
+  test.each([
+    ["a name of 64 characters", manifest("a".repeat(64), "1.0.0"), true],
+    ["a name of 65 characters", manifest("a".repeat(65), "1.0.0"), false],
+    ["an uppercase name", manifest("Demo", "1.0.0"), false],
+    ["a name with a double hyphen", manifest("a--b", "1.0.0"), false],
+    ["a pre-release version", manifest("demo", "1.0.0-rc.1"), true],
+    ["a version with build metadata", manifest("demo", "1.0.0+build.5"), true],
+    ["a version without a patch", manifest("demo", "1.0"), false],
+  ])("plugin.json with %s", (_label, value, accepted) => {
+    const run = () => check(PluginManifest, value, "plugin.json");
+    if (accepted) expect(run).not.toThrow();
+    else expect(run).toThrow("plugin.json");
+  });
+
+  const listing = (total_count: number, conclusion: string | null = "success") => ({
+    total_count,
+    jobs: [{ name: "smoke (ubuntu-latest)", conclusion, runner_name: "runner", steps: [] }],
+  });
+
+  test.each([
+    ["a known conclusion", listing(1, "failure"), true],
+    ["no conclusion yet", listing(1, null), true],
+    ["an unknown conclusion", listing(1, "exploded"), false],
+    ["a negative total", listing(-1), false],
+    ["a fractional total", listing(1.5), false],
+    ["a total that differs from the jobs", listing(2), false],
+  ])("jobs listing with %s", (_label, value, accepted) => {
+    const run = () => check(Jobs, value, "jobs.json");
+    if (accepted) expect(run).not.toThrow();
+    else expect(run).toThrow("jobs.json");
   });
 });

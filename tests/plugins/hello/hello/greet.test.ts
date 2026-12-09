@@ -10,6 +10,10 @@ describe("greet input", () => {
     expect(parseInput([" Ada", "Lovelace "])).toEqual({ name: "Ada Lovelace" });
   });
 
+  test("accepts a name of exactly 100 characters", () => {
+    expect(parseInput(["a".repeat(100)])).toEqual({ name: "a".repeat(100) });
+  });
+
   test("rejects a name longer than 100 characters", () => {
     expect(() => parseInput(["a".repeat(101)])).toThrow("100");
   });
