@@ -32,8 +32,10 @@ export function isVersionedUrl(url: string): boolean {
   return new URL(url).pathname.split("/").some((segment) => VERSION_SEGMENT.test(segment));
 }
 
+const DOWNLOAD_TIMEOUT_MS = 10_000;
+
 async function httpDownload(url: string): Promise<string> {
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
 }
